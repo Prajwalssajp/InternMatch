@@ -1,0 +1,14 @@
+node_modules/
+**/node_modules/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.env
+**/.env
+uploads/*.pdf
+!uploads/sample_resume.pdf
+*.sqlite
+dist/
+**/dist/
+.DS_Store
