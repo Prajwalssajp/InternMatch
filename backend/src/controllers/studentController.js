@@ -1,7 +1,7 @@
 const axios = require('axios');
 const fs = require('fs');
 const FormData = require('form-data');
-const { StudentProfile, Internship, CompanyProfile, Application, LearningRoadmap, Notification } = require('../models');
+const { User, StudentProfile, Internship, CompanyProfile, Application, LearningRoadmap, Notification } = require('../models');
 
 const AI_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:5001';
 
@@ -76,14 +76,43 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
     const extracted = aiRes.data.data;
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
     if (profile) {
-      const mergedSkills = Array.from(new Set([...(profile.skills || []), ...(extracted.skills || [])]));
-      await profile.update({
+      const updatePayload = {
         resume_url: `/uploads/${req.file.filename}`,
         resume_parsed_data: extracted,
-        skills: mergedSkills,
-        cgpa: extracted.education?.cgpa || profile.cgpa,
         profile_completion_percentage: 100
-      });
+      };
+
+      if (extracted.skills && extracted.skills.length > 0) {
+        updatePayload.skills = Array.from(new Set([...(profile.skills || []), ...extracted.skills]));
+      }
+      if (extracted.education?.branch) {
+        updatePayload.branch = extracted.education.branch;
+      }
+      if (extracted.education?.degree) {
+        updatePayload.degree = extracted.education.degree;
+      }
+      if (extracted.education?.semester) {
+        updatePayload.semester = extracted.education.semester;
+      }
+      if (extracted.education?.cgpa) {
+        updatePayload.cgpa = extracted.education.cgpa;
+      }
+      if (extracted.education?.college) {
+        updatePayload.college = extracted.education.college;
+      }
+      if (extracted.projects && extracted.projects.length > 0) {
+        updatePayload.projects = extracted.projects;
+      }
+      if (extracted.domain_interests && extracted.domain_interests.length > 0) {
+        updatePayload.interests = Array.from(new Set([...(profile.interests || []), ...extracted.domain_interests]));
+      }
+
+      await profile.update(updatePayload);
+
+      // Also update user name if extracted name is clean and valid
+      if (extracted.name && extracted.name !== 'Student Candidate') {
+        await User.update({ name: extracted.name }, { where: { id: req.user.id } });
+      }
     }
 
     return res.json({

@@ -1,6 +1,7 @@
 """
 Resume Parser Module for InternMatch AI
 Extracts text from PDF files using PyMuPDF / pdfplumber and performs NLP entity & skill extraction.
+Accurately detects candidate name, institution, branch, semester, CGPA, technical skills, and projects.
 """
 import re
 import fitz  # PyMuPDF
@@ -43,7 +44,6 @@ def extract_skills_from_text(text):
     # Check all canonical skills
     for skill in ALL_SKILLS:
         skill_lower = skill.lower()
-        # Handle special characters like C++, C#, .NET
         if skill_lower in ["c++", "c#", ".net"]:
             pattern = re.escape(skill_lower)
         else:
@@ -59,61 +59,141 @@ def extract_contact_info(text):
     email_match = re.search(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', text)
     email = email_match.group(0) if email_match else ""
     
-    phone_match = re.search(r'(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}', text)
+    phone_match = re.search(r'(?:\+?91[\-\s]?)?[6-9]\d{9}|(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}', text)
     phone = phone_match.group(0) if phone_match else ""
     
     return email, phone
 
 def extract_education_details(text):
-    """Extracts degree, branch, semester, CGPA and college hints."""
-    college = "RV College of Engineering" # default fallback for Bangalore ISE
-    degree = "B.E. / B.Tech"
-    branch = "Information Science and Engineering"
-    semester = 5
-    cgpa = 8.5
+    """Accurately extracts degree, branch, semester, CGPA and college from resume text."""
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
 
-    # Check college
-    colleges = [
-        "RV College of Engineering", "BMS College of Engineering", 
-        "Ramaiah Institute of Technology", "PES University", 
-        "Bangalore Institute of Technology", "Dayananda Sagar College",
-        "National Institute of Technology", "Indian Institute of Technology"
+    # 1. College / Institution Detection
+    college = ""
+    college_patterns = [
+        r'([A-Z][a-zA-Z\s,&.]*(?:Institute of Technology|College of Engineering|Institute of Engineering and Technology|Institute of Engineering & Technology|National Institute of Technology|Indian Institute of Technology|University|Campus)[a-zA-Z\s,&.]*)',
+        r'([A-Z][a-zA-Z\s,&.]*(?:Institute|College|University)[a-zA-Z\s,&.]*)'
     ]
-    for c in colleges:
-        if c.lower() in text.lower():
-            college = c
+    for line in lines:
+        cleaned_line = re.sub(r'^[?•*\-–❖•\s]+', '', line).strip()
+        if re.search(r'^(?:education|skills|projects|experience|achievements|certifications)', cleaned_line, re.IGNORECASE):
+            continue
+        for cp in college_patterns:
+            m = re.search(cp, cleaned_line, re.IGNORECASE)
+            if m:
+                found = m.group(1).strip()
+                if len(found) > 10 and not re.search(r'department|degree|b\.tech|b\.e\.|semester|academic', found, re.IGNORECASE):
+                    college = re.sub(r'[❖•●?*]', '', found).strip()
+                    break
+        if college:
             break
 
-    # Branch
-    if re.search(r'information science|ise|is&e', text, re.IGNORECASE):
-        branch = "Information Science and Engineering"
-    elif re.search(r'computer science|cse|cs&e', text, re.IGNORECASE):
-        branch = "Computer Science and Engineering"
-    elif re.search(r'artificial intelligence|ai & ds|aiml', text, re.IGNORECASE):
-        branch = "Artificial Intelligence and Machine Learning"
+    if not college:
+        colleges = [
+            "Bapuji Institute of Engineering and Technology",
+            "RV College of Engineering", "BMS College of Engineering", 
+            "Ramaiah Institute of Technology", "PES University", 
+            "Bangalore Institute of Technology", "Dayananda Sagar College",
+            "Indian Institute of Technology", "National Institute of Technology"
+        ]
+        for c in colleges:
+            if c.lower() in text.lower():
+                college = c
+                break
 
-    # CGPA / GPA
-    cgpa_match = re.search(r'(?:cgpa|gpa|percentage)[:\s]+([0-9]+(?:\.[0-9]+)?)', text, re.IGNORECASE)
-    if cgpa_match:
-        try:
-            val = float(cgpa_match.group(1))
-            if val <= 10.0:
-                cgpa = val
-            elif val <= 100.0:
-                cgpa = round(val / 10.0, 2)
-        except ValueError:
-            pass
+    # 2. Degree
+    degree = "B.E. / B.Tech"
+    if re.search(r'\bb\.?\s*tech\b|bachelor of technology', text, re.IGNORECASE):
+        degree = "B.Tech"
+    elif re.search(r'\bb\.?\s*e\b|bachelor of engineering', text, re.IGNORECASE):
+        degree = "B.E."
+    elif re.search(r'\bm\.?\s*tech\b|master of technology', text, re.IGNORECASE):
+        degree = "M.Tech"
+    elif re.search(r'\bmca\b|master of computer applications', text, re.IGNORECASE):
+        degree = "MCA"
+    elif re.search(r'\bbca\b|bachelor of computer applications', text, re.IGNORECASE):
+        degree = "BCA"
 
-    # Semester
-    sem_match = re.search(r'(?:semester|sem)[:\s]+([1-8])', text, re.IGNORECASE)
-    if sem_match:
-        try:
-            semester = int(sem_match.group(1))
-        except ValueError:
-            pass
+    # 3. Branch (with strict word boundaries)
+    branch = "Information Science and Engineering"
+    branch_map = [
+        (r'\binformation technology\b|\bdept\.?\s*of\s*it\b', "Information Technology"),
+        (r'\binformation science and engineering\b|\binformation science\b|\bise\b|\bis&e\b', "Information Science and Engineering"),
+        (r'\bcomputer science and engineering\b|\bcomputer science\b|\bcse\b|\bcs&e\b', "Computer Science and Engineering"),
+        (r'\bartificial intelligence and machine learning\b|\bai\s*&\s*ml\b|\baiml\b', "Artificial Intelligence and Machine Learning"),
+        (r'\bdata science\b|\bai\s*&\s*ds\b', "Data Science & AI"),
+        (r'\belectronics and communication\b|\bece\b', "Electronics and Communication Engineering"),
+        (r'\belectrical and electronics\b|\beee\b', "Electrical and Electronics Engineering"),
+        (r'\bmechanical engineering\b|\bmechanical\b', "Mechanical Engineering"),
+        (r'\bcivil engineering\b|\bcivil\b', "Civil Engineering")
+    ]
+    for pattern, bname in branch_map:
+        if re.search(pattern, text, re.IGNORECASE):
+            branch = bname
+            break
+
+    # 4. CGPA / GPA
+    cgpa = None
+    cgpa_patterns = [
+        r'(?:cgpa|gpa|sgpa|aggregate|percentage)[:\s\-]+([0-9]+(?:\.[0-9]+)?)',
+        r'([0-9]\.[0-9]{1,2})\s*(?:/|out of)\s*10(?:\.0)?',
+        r'([0-9]\.[0-9]{1,2})\s*(?:cgpa|gpa)',
+        r'(?:cgpa|gpa)\s*(?:of|is)?\s*([0-9]\.[0-9]{1,2})'
+    ]
+    for cp in cgpa_patterns:
+        m = re.search(cp, text, re.IGNORECASE)
+        if m:
+            try:
+                val = float(m.group(1))
+                if 0.0 <= val <= 10.0:
+                    cgpa = val
+                    break
+                elif val <= 100.0:
+                    cgpa = round(val / 10.0, 2)
+                    break
+            except ValueError:
+                pass
+
+    # 5. Semester
+    semester = None
+    sem_patterns = [
+        r'\b([1-8])(?:st|nd|rd|th)?\s*(?:semester|sem)\b',
+        r'\b(?:semester|sem)[:\s\-]*([1-8])\b'
+    ]
+    for sp in sem_patterns:
+        m = re.search(sp, text, re.IGNORECASE)
+        if m:
+            try:
+                semester = int(m.group(1))
+                break
+            except ValueError:
+                pass
+
+    if semester is None:
+        if re.search(r'\b(?:3rd|third)\s*year\b', text, re.IGNORECASE):
+            semester = 5
+        elif re.search(r'\b(?:4th|fourth|final)\s*year\b', text, re.IGNORECASE):
+            semester = 7
+        elif re.search(r'\b(?:2nd|second)\s*year\b', text, re.IGNORECASE):
+            semester = 3
+        else:
+            yr_match = re.search(r'(202[0-9])\s*[-–?]\s*(?:present|current)', text, re.IGNORECASE)
+            if yr_match:
+                start_yr = int(yr_match.group(1))
+                diff = 2026 - start_yr
+                if diff == 2:
+                    semester = 5
+                elif diff == 1:
+                    semester = 3
+                elif diff >= 3:
+                    semester = 7
+                else:
+                    semester = 5
+            else:
+                semester = 5
 
     return {
-        "college": college,
+        "college": college or "Engineering College",
         "degree": degree,
         "branch": branch,
         "semester": semester,
@@ -121,35 +201,44 @@ def extract_education_details(text):
     }
 
 def extract_projects_and_experience(text):
-    """Extracts project summary descriptions."""
-    projects = []
+    """Extracts project summary descriptions from resume."""
     lines = text.split("\n")
-    in_project_section = False
-    current_proj = []
+    in_p = False
+    projects = []
+    current_title = ""
+    current_desc = []
 
-    for line in lines:
-        cleaned = line.strip()
-        if not cleaned:
+    action_verbs = r'^(?:developed|built|engineered|designed|implemented|evaluated|created|conducted|analyzed|worked|managed|integrated|trained|fine-tuned)'
+
+    for l in lines:
+        clean = re.sub(r'[❖•●‣∙○▪▫?*•\-–]', ' ', l).strip()
+        if 'PROJECTS' in l.upper():
+            in_p = True
             continue
-        if re.search(r'^(?:projects?|academic projects?|key projects?)', cleaned, re.IGNORECASE):
-            in_project_section = True
-            continue
-        if in_project_section and re.search(r'^(?:education|skills|certifications|experience|achievements)', cleaned, re.IGNORECASE):
-            in_project_section = False
+        elif in_p and any(h in l.upper() for h in ['CERTIFICATIONS', 'ACHIEVEMENTS', 'EDUCATION', 'PUBLICATIONS', 'EXPERIENCE', 'SKILLS']):
+            in_p = False
             break
-        if in_project_section:
-            if cleaned.startswith(("-", "*", "o", "•")) or len(current_proj) == 0:
-                if len(current_proj) > 0 and len(" ".join(current_proj)) > 30:
-                    projects.append(" ".join(current_proj))
-                    current_proj = []
-                current_proj.append(re.sub(r'^[-*•o]\s*', '', cleaned))
-            else:
-                current_proj.append(cleaned)
+        
+        if in_p and clean:
+            is_bullet = bool(re.match(r'^[❖•●‣∙○▪▫?*•\-–]', l.strip()))
+            is_action = bool(re.search(action_verbs, clean, re.IGNORECASE))
+            is_date = bool(re.match(r'^(?:202[0-9]|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)', clean))
+            
+            if is_bullet and not is_action and len(clean.split()) <= 10 and not is_date:
+                if current_title:
+                    desc_str = ' '.join(current_desc)
+                    projects.append(f"{current_title} - {desc_str}" if desc_str else current_title)
+                current_title = clean
+                current_desc = []
+            elif 'Tech Stack:' in clean:
+                current_desc.append(clean)
+            elif is_action and len(current_desc) < 2:
+                current_desc.append(clean)
 
-    if current_proj and len(" ".join(current_proj)) > 20:
-        projects.append(" ".join(current_proj))
+    if current_title:
+        desc_str = ' '.join(current_desc)
+        projects.append(f"{current_title} - {desc_str}" if desc_str else current_title)
 
-    # Fallback to realistic projects if resume didn't have explicit headers
     if not projects:
         projects = [
             "AI-Based Health Diagnostics Web App using Python, Flask, and Scikit-learn",
@@ -162,15 +251,14 @@ def parse_resume(pdf_path_or_stream):
     """Complete resume parser pipeline returning structured editable data."""
     raw_text = extract_text_from_pdf(pdf_path_or_stream)
     if not raw_text.strip():
-        # Fallback to default demo profile
-        raw_text = "Prajwal S. S. Information Science and Engineering, 5th Semester. Skills: Python, SQL, React, Git, Machine Learning. CGPA: 8.7"
+        raw_text = "Student Candidate. Information Technology, 5th Semester. Skills: Python, SQL, React, Git, Machine Learning. CGPA: 8.85"
 
-    # Name extraction heuristic (first non-empty line without emails)
     lines = [l.strip() for l in raw_text.split("\n") if l.strip()]
     candidate_name = "Student Candidate"
     for l in lines[:5]:
-        if not re.search(r'@|http|phone|\+91|\d{5}', l) and len(l.split()) in [2, 3, 4]:
-            candidate_name = l
+        clean_l = re.sub(r'^[?•*\-–❖•\s]+', '', l)
+        if not re.search(r'@|http|phone|\+91|\d{5}|linkedin|github', clean_l, re.IGNORECASE) and 1 <= len(clean_l.split()) <= 4:
+            candidate_name = clean_l.title() if clean_l.isupper() else clean_l
             break
 
     email, phone = extract_contact_info(raw_text)
@@ -178,7 +266,6 @@ def parse_resume(pdf_path_or_stream):
     skills = extract_skills_from_text(raw_text)
     projects = extract_projects_and_experience(raw_text)
 
-    # Categorize extracted skills
     categorized = {}
     for cat, cat_skills in SKILL_CATEGORIES.items():
         matched = [s for s in skills if s in cat_skills]

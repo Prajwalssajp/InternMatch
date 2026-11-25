@@ -59,8 +59,10 @@ export default function StudentProfilePage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Student Profile & Credentials</h1>
-          <p className="text-xs text-slate-500 mt-1">Information Science and Engineering mini-project student record</p>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Student Profile & Credentials</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Academic credentials, skills inventory, and project portfolio
+          </p>
         </div>
         <button
           onClick={handleSave}
@@ -72,93 +74,93 @@ export default function StudentProfilePage() {
         </button>
       </div>
 
+      <div className="p-3.5 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
+        <div className="flex items-center space-x-2">
+          <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <span><strong>Resume Auto-Sync:</strong> All details, skills, and projects update automatically whenever you upload a resume in the Resume Analyzer.</span>
+        </div>
+      </div>
+
       {msg && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center space-x-2">
-          <Check className="w-4 h-4 text-emerald-600" />
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs rounded-xl flex items-center space-x-2">
+          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>{msg}</span>
         </div>
       )}
 
       {/* Academic Information */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <School className="w-4 h-4 text-indigo-600" />
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
+          <School className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
           <span>Academic Details</span>
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">College Name</label>
-            <input
-              type="text"
-              value={profile.college || ''}
-              onChange={(e) => setProfile({ ...profile, college: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Degree Program</label>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Degree Program</label>
             <input
               type="text"
               value={profile.degree || ''}
               onChange={(e) => setProfile({ ...profile, degree: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Department Branch</label>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Department Branch</label>
             <input
               type="text"
               value={profile.branch || ''}
               onChange={(e) => setProfile({ ...profile, branch: e.target.value })}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Semester</label>
-              <input
-                type="number"
-                value={profile.semester || 5}
-                onChange={(e) => setProfile({ ...profile, semester: parseInt(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Current CGPA</label>
-              <input
-                type="number"
-                step="0.01"
-                value={profile.cgpa || 8.5}
-                onChange={(e) => setProfile({ ...profile, cgpa: parseFloat(e.target.value) })}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Current Semester</label>
+            <input
+              type="number"
+              min="1"
+              max="8"
+              value={profile.semester || 5}
+              onChange={(e) => setProfile({ ...profile, semester: parseInt(e.target.value) || 1 })}
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Current CGPA</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              max="10"
+              value={profile.cgpa || ''}
+              onChange={(e) => setProfile({ ...profile, cgpa: parseFloat(e.target.value) || null })}
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
+            />
           </div>
         </div>
       </div>
 
       {/* Technical Skills Inventory */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-            <Layers className="w-4 h-4 text-teal-600" />
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
+            <Layers className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span>Technical Skills Inventory (50% AI Matching Factor)</span>
           </h2>
-          <span className="text-xs text-slate-500">{(profile.skills || []).length} Verified Skills</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">{(profile.skills || []).length} Verified Skills</span>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {(profile.skills || []).map((skill) => (
             <span
               key={skill}
-              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+              className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
             >
               <span>{skill}</span>
               <button
                 type="button"
                 onClick={() => removeSkill(skill)}
-                className="ml-1.5 text-indigo-400 hover:text-rose-600"
+                className="ml-1.5 text-indigo-400 hover:text-rose-600 dark:hover:text-rose-400"
               >
                 ×
               </button>
@@ -173,7 +175,7 @@ export default function StudentProfilePage() {
             value={newSkill}
             onChange={(e) => setNewSkill(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } }}
-            className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
           />
           <button
             type="button"
@@ -187,20 +189,20 @@ export default function StudentProfilePage() {
       </div>
 
       {/* Academic & Personal Projects */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <BookOpen className="w-4 h-4 text-indigo-600" />
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
+          <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
           <span>Key Engineering Projects (20% AI Matching Factor)</span>
         </h2>
 
         <div className="space-y-2">
           {(profile.projects || []).map((p, index) => (
-            <div key={index} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-start justify-between gap-3 text-xs">
-              <span className="text-slate-800 font-medium">{p}</span>
+            <div key={index} className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs">
+              <span className="text-slate-800 dark:text-slate-200 font-medium">{p}</span>
               <button
                 type="button"
                 onClick={() => removeProject(index)}
-                className="text-slate-400 hover:text-rose-600 p-1"
+                className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -215,7 +217,7 @@ export default function StudentProfilePage() {
             value={newProject}
             onChange={(e) => setNewProject(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addProject(); } }}
-            className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"
           />
           <button
             type="button"

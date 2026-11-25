@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import CompatibilityGauge from '../../components/CompatibilityGauge';
 import SkillBadge from '../../components/SkillBadge';
@@ -12,6 +13,7 @@ import {
 } from 'recharts';
 
 export default function StudentDashboard() {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -75,10 +77,10 @@ export default function StudentDashboard() {
           <div>
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-[11px] font-bold text-teal-300 mb-3 border border-white/10">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>5th Semester ISE Candidate</span>
+              <span>{profile?.semester ? `${profile.semester}th Semester` : 'Undergraduate'} {profile?.branch || 'ISE'} Candidate</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Welcome back, {profile?.college ? profile.college.split(' ')[0] : 'Student'} Scholar!
+              Welcome back, {user?.name || 'Student'}!
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
               Your AI compatibility engine is actively evaluating 20 live corporate internships against your skills and projects.

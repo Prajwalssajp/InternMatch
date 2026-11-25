@@ -25,7 +25,7 @@ exports.registerStudent = async (req, res) => {
 
     const studentProfile = await StudentProfile.create({
       user_id: user.id,
-      college: college || 'RV College of Engineering',
+      college: college || '',
       degree: degree || 'B.E. / B.Tech',
       branch: branch || 'Information Science and Engineering',
       semester: parseInt(semester) || 5,
