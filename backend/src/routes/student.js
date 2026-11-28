@@ -15,6 +15,7 @@ router.post('/internships/:id/apply', studentController.applyForInternship);
 router.get('/applications', studentController.getApplications);
 router.get('/skill-gap', studentController.getSkillGap);
 router.get('/roadmap', studentController.getRoadmap);
+router.post('/roadmap/regenerate', studentController.regenerateRoadmap);
 router.post('/roadmap/toggle-week', studentController.toggleRoadmapWeek);
 
 module.exports = router;

@@ -83,7 +83,7 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
       };
 
       if (extracted.skills && extracted.skills.length > 0) {
-        updatePayload.skills = Array.from(new Set([...(profile.skills || []), ...extracted.skills]));
+        updatePayload.skills = Array.from(new Set([...extracted.skills, ...(profile.skills || [])]));
       }
       if (extracted.education?.branch) {
         updatePayload.branch = extracted.education.branch;
@@ -108,6 +108,10 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
       }
 
       await profile.update(updatePayload);
+
+      // Automatically recalculate and regenerate learning roadmap according to newly extracted resume skills
+      await LearningRoadmap.destroy({ where: { student_id: profile.id } });
+      await generateRoadmapForStudent(profile);
 
       // Also update user name if extracted name is clean and valid
       if (extracted.name && extracted.name !== 'Student Candidate') {
@@ -323,47 +327,252 @@ exports.getApplications = async (req, res) => {
   }
 };
 
+const generateRoadmapForStudent = async (profile) => {
+  const allInternships = await Internship.findAll({
+    where: { status: 'OPEN' },
+    limit: 15
+  });
+
+  const sSkills = (profile.skills || []).map(s => s.trim());
+  const sSkillsSet = new Set(sSkills.map(s => s.toLowerCase()));
+
+  // Aggregate in-demand skills matching open roles
+  const marketReqs = [];
+  const seen = new Set();
+  allInternships.forEach(i => {
+    (i.required_skills || []).forEach(s => {
+      const clean = s.trim();
+      if (!seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        marketReqs.push(clean);
+      }
+    });
+  });
+
+  // Calculate missing skills based on the student's actual resume
+  const missing = marketReqs.filter(s => !sSkillsSet.has(s.toLowerCase()));
+  const missingTop = missing.slice(0, 4);
+
+  const domain = profile.branch || 'Information Science and Engineering';
+  let generated;
+  try {
+    const resp = await axios.post(`${AI_URL}/api/roadmap/generate`, {
+      missing_skills: missingTop.length ? missingTop : ['Cloud Systems', 'System Design'],
+      domain
+    }, { timeout: 4000 });
+    generated = resp.data.roadmap;
+  } catch (e) {
+    const skill1 = missingTop[0] || 'Cloud Architecture';
+    const skill2 = missingTop[1] || 'System Design';
+    generated = {
+      domain,
+      missing_skills: missingTop,
+      weeks: [
+        {
+          week: 1,
+          title: `Week 1 – Foundations of ${skill1}`,
+          description: `Master core principles, syntax, installation, and environment setup for ${skill1}.`,
+          milestone: `Complete 5 practical exercises and environment setup for ${skill1}.`,
+          completed: false
+        },
+        {
+          week: 2,
+          title: `Week 2 – Deep Dive & ${skill2} Integration`,
+          description: `Build modular components and interface ${skill1} with ${skill2}.`,
+          milestone: `Construct a working module integrating ${skill1} and ${skill2}.`,
+          completed: false
+        },
+        {
+          week: 3,
+          title: 'Week 3 – Practical Portfolio Mini-Project',
+          description: `Develop an open-source GitHub mini project solving a real-world enterprise problem using ${missingTop.join(', ') || 'modern stacks'}.`,
+          milestone: 'Push working code with README documentation to GitHub repository.',
+          completed: false
+        },
+        {
+          week: 4,
+          title: 'Week 4 – Interview Preparation & Profile Re-Sync',
+          description: 'Review technical interview questions on newly learned skills and update resume credentials.',
+          milestone: 'Re-analyze resume, achieve 90%+ match score, and apply to target internships.',
+          completed: false
+        }
+      ]
+    };
+  }
+
+  const roadmap = await LearningRoadmap.create({
+    student_id: profile.id,
+    missing_skills: missingTop,
+    roadmap_data: generated,
+    progress_percentage: 0
+  });
+
+  return roadmap;
+};
+
 exports.getSkillGap = async (req, res) => {
   try {
-    const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
+    const profile = await StudentProfile.findOne({
+      where: { user_id: req.user.id },
+      include: [{ model: User, attributes: ['name', 'email'] }]
+    });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
-    let targetSkills = req.query.skills ? req.query.skills.split(',') : [];
-    if (!targetSkills.length) {
-      // Aggregate skills from top internships
-      const topInternships = await Internship.findAll({ limit: 5 });
-      const skillSet = new Set();
-      topInternships.forEach(i => (i.required_skills || []).forEach(s => skillSet.add(s)));
-      targetSkills = Array.from(skillSet);
+    // Fetch all open internships
+    const allInternships = await Internship.findAll({
+      where: { status: 'OPEN' },
+      include: [{ model: CompanyProfile, attributes: ['company_name', 'industry', 'location'] }],
+      order: [['id', 'ASC']]
+    });
+
+    const studentSkills = profile.skills || [];
+    const sSkillsSet = new Set(studentSkills.map(s => s.trim().toLowerCase()));
+
+    // Collect available domains
+    const domainsSet = new Set();
+    allInternships.forEach(i => {
+      if (i.domain) domainsSet.add(i.domain);
+    });
+    const availableDomains = Array.from(domainsSet);
+
+    // Determine target selection based on query
+    const { internship_id, domain, mode } = req.query;
+    let targetSkills = [];
+    let targetTitle = 'All-Market Technology Benchmark';
+    let targetCompany = 'Top Corporate Openings';
+    let selectedInternship = null;
+
+    if (internship_id && internship_id !== 'all' && internship_id !== 'recommended') {
+      selectedInternship = allInternships.find(i => String(i.id) === String(internship_id));
+      if (selectedInternship) {
+        targetSkills = selectedInternship.required_skills || [];
+        targetTitle = selectedInternship.title;
+        targetCompany = selectedInternship.CompanyProfile?.company_name || 'Partner Company';
+      }
+    } else if (domain && domain !== 'all') {
+      const domainInternships = allInternships.filter(i => i.domain.toLowerCase() === domain.toLowerCase());
+      const set = new Set();
+      domainInternships.forEach(i => (i.required_skills || []).forEach(s => set.add(s.trim())));
+      targetSkills = Array.from(set);
+      targetTitle = `${domain} Track Requirements`;
+      targetCompany = `${domainInternships.length} Corporate Roles`;
+    } else if (mode === 'recommended' || req.query.target === 'top') {
+      // Find top matching internship for this student based on resume skills
+      let bestMatch = null;
+      let highestScore = -1;
+      allInternships.forEach(intern => {
+        const reqs = intern.required_skills || [];
+        const matchedCount = reqs.filter(r => sSkillsSet.has(r.toLowerCase())).length;
+        const score = reqs.length ? (matchedCount / reqs.length) : 0;
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = intern;
+        }
+      });
+
+      if (bestMatch) {
+        selectedInternship = bestMatch;
+        targetSkills = bestMatch.required_skills || [];
+        targetTitle = `${bestMatch.title} (Top AI Recommendation)`;
+        targetCompany = bestMatch.CompanyProfile?.company_name || 'Top Match';
+      }
     }
 
+    if (!targetSkills.length) {
+      // Aggregate in-demand skills from all internships
+      const set = new Set();
+      allInternships.forEach(i => (i.required_skills || []).forEach(s => set.add(s.trim())));
+      targetSkills = Array.from(set).slice(0, 15);
+      targetTitle = 'Core Industry Technology Benchmark';
+      targetCompany = `${allInternships.length} Live Openings`;
+    }
+
+    // Call Python AI Microservice or fallback
     let gapRes;
     try {
       const resp = await axios.post(`${AI_URL}/api/gap-analysis`, {
-        student_skills: profile.skills || [],
+        student_skills: studentSkills,
         required_skills: targetSkills
-      });
+      }, { timeout: 4000 });
       gapRes = resp.data.analysis;
     } catch (e) {
-      const sSkills = new Set((profile.skills || []).map(s => s.toLowerCase()));
-      const matched = targetSkills.filter(t => sSkills.has(t.toLowerCase()));
-      const missing = targetSkills.filter(t => !sSkills.has(t.toLowerCase()));
+      const matched = targetSkills.filter(t => sSkillsSet.has(t.toLowerCase()));
+      const missing = targetSkills.filter(t => !sSkillsSet.has(t.toLowerCase()));
+      const matchPct = targetSkills.length ? Math.round((matched.length / targetSkills.length) * 100) : 100;
       gapRes = {
         matched_skills: matched,
         missing_skills: missing,
-        match_percentage: targetSkills.length ? Math.round((matched.length / targetSkills.length) * 100) : 100,
+        match_percentage: matchPct,
         resources: missing.map(m => ({
           skill: m,
-          title: `${m} Documentation & Tutorial`,
-          platform: 'DevDocs / FreeCodeCamp',
-          url: `https://devdocs.io/#q=${m.toLowerCase()}`,
-          type: 'Tutorial'
+          title: `${m} Complete Tutorial & Guide`,
+          platform: 'FreeCodeCamp / DevDocs',
+          url: `https://devdocs.io/#q=${encodeURIComponent(m.toLowerCase())}`,
+          type: 'Documentation & Practice'
         }))
       };
     }
 
-    return res.json({ success: true, student_skills: profile.skills, target_skills: targetSkills, gap: gapRes });
+    // Additional student skills from resume that are bonus strengths
+    const targetSet = new Set(targetSkills.map(t => t.toLowerCase()));
+    const otherSkills = studentSkills.filter(s => !targetSet.has(s.toLowerCase()));
+
+    // Practical project ideas for missing skills
+    const projectSuggestions = {
+      'Docker': 'Containerize a full-stack web application with Docker Compose and multi-stage builds.',
+      'Kubernetes': 'Deploy a microservices cluster with ingress controllers, secrets, and pod scaling.',
+      'Google Cloud': 'Host a serverless cloud function with Cloud Storage bucket triggers and IAM security.',
+      'AWS': 'Deploy an auto-scaling Node.js/Python backend with S3 asset storage and RDS database.',
+      'Spring Boot': 'Build an enterprise RESTful microservice with Spring Security and Hibernate ORM.',
+      'Go': 'Develop a high-throughput distributed worker queue with goroutines and channels.',
+      'Redis': 'Implement a distributed caching layer and rate limiter with Redis in front of a database.',
+      'GraphQL': 'Design a unified GraphQL schema with Apollo Client queries, mutations, and subscriptions.',
+      'Linux': 'Write automated bash shell deployment scripts and configure systemd background daemons.',
+      'Pandas': 'Build an end-to-end data pipeline processing millions of rows with Pandas vectorization.',
+      'Scikit-learn': 'Train, evaluate, and tune a cross-validated random forest classifier with feature engineering.',
+      'Data Visualization': 'Create interactive analytics dashboards with Plotly and Recharts.',
+      'Machine Learning': 'Build a real-time recommendation API using collaborative filtering and cosine similarity.'
+    };
+
+    const enhancedResources = (gapRes.resources || []).map(r => ({
+      ...r,
+      project_idea: projectSuggestions[r.skill] || `Build a working demo project showcasing practical ${r.skill} integration.`,
+      estimated_time: '1–2 Weeks'
+    }));
+    gapRes.resources = enhancedResources;
+
+    return res.json({
+      success: true,
+      student_skills: studentSkills,
+      resume_info: {
+        has_resume: !!profile.resume_url,
+        resume_url: profile.resume_url,
+        extracted_skills_count: studentSkills.length,
+        candidate_name: profile.User?.name || 'Student Candidate',
+        updated_at: profile.updatedAt
+      },
+      target_info: {
+        title: targetTitle,
+        company: targetCompany,
+        selected_id: selectedInternship ? selectedInternship.id : (internship_id || 'all'),
+        total_required: targetSkills.length
+      },
+      gap: {
+        ...gapRes,
+        other_skills: otherSkills,
+        readiness_label: gapRes.match_percentage >= 80 ? 'Highly Qualified' : (gapRes.match_percentage >= 60 ? 'Moderately Ready' : 'Developing Competencies')
+      },
+      available_internships: allInternships.map(i => ({
+        id: i.id,
+        title: i.title,
+        company_name: i.CompanyProfile?.company_name || 'Company',
+        domain: i.domain,
+        required_skills: i.required_skills || []
+      })),
+      available_domains: availableDomains
+    });
   } catch (error) {
+    console.error('Error in getSkillGap:', error);
     return res.status(500).json({ error: error.message });
   }
 };
@@ -376,40 +585,24 @@ exports.getRoadmap = async (req, res) => {
     let roadmap = await LearningRoadmap.findOne({ where: { student_id: profile.id } });
 
     if (!roadmap) {
-      // Find missing skills
-      const allReqSkills = ['Docker', 'Kubernetes', 'Redis', 'GraphQL', 'AWS'];
-      const sSkills = new Set((profile.skills || []).map(s => s.toLowerCase()));
-      const missing = allReqSkills.filter(s => !sSkills.has(s.toLowerCase()));
-
-      let generated;
-      try {
-        const resp = await axios.post(`${AI_URL}/api/roadmap/generate`, {
-          missing_skills: missing,
-          domain: 'Information Science & Cloud Systems'
-        });
-        generated = resp.data.roadmap;
-      } catch (e) {
-        generated = {
-          domain: 'Information Science and Engineering',
-          missing_skills: missing,
-          weeks: [
-            { week: 1, title: 'Week 1 – Docker & Containerization', description: 'Install Docker, write Dockerfiles, and compose multi-container apps.', milestone: 'Containerize full-stack app.', completed: true },
-            { week: 2, title: 'Week 2 – Redis Caching & Queues', description: 'Integrate Redis in-memory cache and session management.', milestone: 'Benchmark 5x API latency improvement.', completed: false },
-            { week: 3, title: 'Week 3 – Cloud Deployment on AWS', description: 'Deploy application with CI/CD and reverse proxy.', milestone: 'Live working URL on AWS.', completed: false },
-            { week: 4, title: 'Week 4 – Interview & Project Showcase', description: 'Document architecture diagrams and update portfolio.', milestone: 'Live demo ready.', completed: false }
-          ]
-        };
-      }
-
-      roadmap = await LearningRoadmap.create({
-        student_id: profile.id,
-        missing_skills: missing,
-        roadmap_data: generated,
-        progress_percentage: 25
-      });
+      roadmap = await generateRoadmapForStudent(profile);
     }
 
     return res.json({ success: true, roadmap });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+exports.regenerateRoadmap = async (req, res) => {
+  try {
+    const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
+    if (!profile) return res.status(404).json({ error: 'Profile not found' });
+
+    await LearningRoadmap.destroy({ where: { student_id: profile.id } });
+    const roadmap = await generateRoadmapForStudent(profile);
+
+    return res.json({ success: true, message: 'Roadmap regenerated according to latest resume skills', roadmap });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
-import { UploadCloud, FileText, CheckCircle2, AlertCircle, Sparkles, Edit3, ArrowRight } from 'lucide-react';
+import { UploadCloud, FileText, CheckCircle2, AlertCircle, Sparkles, Edit3, ArrowRight, BarChart2, Compass } from 'lucide-react';
 import SkillBadge from '../../components/SkillBadge';
 
 export default function ResumeAnalyzerPage() {
@@ -145,9 +146,18 @@ export default function ResumeAnalyzerPage() {
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-1.5">Extracted Candidate Information</h2>
             </div>
             {savedSuccess && (
-              <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center space-x-1 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 shadow-sm animate-pulse">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Profile Details Automatically Updated</span>
+              <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
+                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center space-x-1 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 shadow-sm">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Profile & Skill Gap Automatically Updated</span>
+                </div>
+                <Link
+                  to="/student/skill-gap"
+                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors shadow-sm"
+                >
+                  <BarChart2 className="w-3.5 h-3.5" />
+                  <span>View Updated Skill Gap →</span>
+                </Link>
               </div>
             )}
           </div>
