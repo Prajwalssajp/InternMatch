@@ -5,6 +5,7 @@ const { User, StudentProfile, Internship, CompanyProfile, Application, LearningR
 
 const AI_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:5001';
 
+
 exports.getProfile = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
