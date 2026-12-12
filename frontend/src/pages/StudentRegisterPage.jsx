@@ -1,32 +1,42 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { User, Mail, Lock, School, GraduationCap, AlertCircle } from 'lucide-react';
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import {
+  User,
+  Mail,
+  Lock,
+  School,
+  GraduationCap,
+  AlertCircle,
+  Eye,
+  EyeOff
+} from "lucide-react";
 
 export default function StudentRegisterPage() {
   const { registerStudent } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    degree: 'B.E. / B.Tech',
-    branch: 'Information Science and Engineering',
+    name: "",
+    email: "",
+    password: "",
+    degree: "B.E. / B.Tech",
+    branch: "Information Science and Engineering",
     semester: 5,
-    cgpa: 8.5
+    cgpa: 8.5,
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
     try {
       await registerStudent(formData);
-      navigate('/student/dashboard');
+      navigate("/student/dashboard");
     } catch (err) {
-      setError(err.response?.data?.error || 'Registration failed');
+      setError(err.response?.data?.error || "Registration failed");
     } finally {
       setLoading(false);
     }
@@ -36,8 +46,12 @@ export default function StudentRegisterPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors">
       <div className="max-w-md w-full bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Student Registration</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Join InternMatch AI to find your dream internship</p>
+          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            Student Registration
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Join InternMatch AI to find your dream internship
+          </p>
         </div>
 
         {error && (
@@ -49,59 +63,91 @@ export default function StudentRegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Full Name</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Full Name
+            </label>
             <input
               type="text"
               required
               placeholder="e.g. Prajwal S. S."
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
               className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Student Email</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Student Email
+            </label>
             <input
               type="email"
               required
-              placeholder="student@example.edu"
+              placeholder="name@example.com"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, email: e.target.value })
+              }
               className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
             />
           </div>
-
+          
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
-            />
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Password
+            </label>
+
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                placeholder="••••••••"
+                value={formData.password}
+                onChange={(e) =>
+                  setFormData({ ...formData, password: e.target.value })
+                }
+                className="w-full px-3 py-2 pr-10 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-indigo-600"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Degree</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Degree
+              </label>
               <input
                 type="text"
                 placeholder="e.g. B.Tech / B.E."
                 value={formData.degree}
-                onChange={(e) => setFormData({ ...formData, degree: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, degree: e.target.value })
+                }
                 className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Branch</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Branch
+              </label>
               <input
                 type="text"
                 placeholder="e.g. Information Technology"
                 value={formData.branch}
-                onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, branch: e.target.value })
+                }
                 className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -109,10 +155,17 @@ export default function StudentRegisterPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Current Semester</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Current Semester
+              </label>
               <select
                 value={formData.semester}
-                onChange={(e) => setFormData({ ...formData, semester: parseInt(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    semester: parseInt(e.target.value),
+                  })
+                }
                 className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
               >
                 <option value={1}>1st Semester</option>
@@ -126,14 +179,18 @@ export default function StudentRegisterPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Current CGPA</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                Current CGPA
+              </label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 max="10"
                 value={formData.cgpa}
-                onChange={(e) => setFormData({ ...formData, cgpa: parseFloat(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({ ...formData, cgpa: parseFloat(e.target.value) })
+                }
                 className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:bg-slate-800 dark:text-white"
               />
             </div>
@@ -144,13 +201,16 @@ export default function StudentRegisterPage() {
             disabled={loading}
             className="w-full mt-4 py-2.5 px-4 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-sm disabled:opacity-50"
           >
-            {loading ? 'Creating Account...' : 'Complete Registration'}
+            {loading ? "Creating Account..." : "Complete Registration"}
           </button>
         </form>
 
         <div className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
-          Already registered?{' '}
-          <Link to="/login" className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline">
+          Already registered?{" "}
+          <Link
+            to="/login"
+            className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+          >
             Sign In here
           </Link>
         </div>
