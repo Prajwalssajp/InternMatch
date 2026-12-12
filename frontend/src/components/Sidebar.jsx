@@ -90,14 +90,6 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* Project Stamp */}
-      <div className="p-3 bg-gradient-to-br from-slate-50 to-indigo-50/50 dark:from-slate-800/50 dark:to-indigo-950/30 rounded-2xl border border-slate-200/60 dark:border-slate-800 text-center">
-        <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">InternMatch Engine</div>
-        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">AI-Powered Matching v1.0</div>
-        <div className="mt-2 text-[9px] font-mono bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 py-1 px-2 rounded-lg border border-indigo-100 dark:border-indigo-900 font-semibold">
-          Status: Operational [OK]
-        </div>
-      </div>
     </aside>
   );
 }

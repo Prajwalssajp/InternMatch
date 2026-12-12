@@ -12,12 +12,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      
-      {/* Top Banner for College Project */}
-      <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 text-white text-xs py-2 px-4 text-center font-medium">
-        <span className="bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mr-2">ISE Project</span>
-        5th-Semester Information Science and Engineering Mini-Project – Developed by Team of 4
-      </div>
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32 bg-white border-b border-slate-200">
@@ -191,7 +185,6 @@ export default function LandingPage() {
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">IM</div>
             <span className="text-white font-bold text-sm">InternMatch AI</span>
-            <span className="text-slate-500">| 5th-Semester ISE Mini-Project</span>
           </div>
           <div>
             Tech Stack: React • Tailwind CSS • Node.js • Express • MySQL • Python AI Service • PyMuPDF

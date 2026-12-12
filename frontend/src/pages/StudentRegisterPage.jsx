@@ -61,7 +61,7 @@ export default function StudentRegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">College Email</label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Student Email</label>
             <input
               type="email"
               required
