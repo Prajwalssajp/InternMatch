@@ -8,14 +8,20 @@ export default function RoleSelectionPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto w-full">
+    <div className="relative min-h-screen bg-slate-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+        style={{ backgroundImage: "url('/images/auth-bg.jpg')" }}
+      ></div>
+      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] pointer-events-none"></div>
+
+      <div className="max-w-4xl mx-auto w-full relative z-10">
         <div className="text-center mb-10">
-          <Link to="/" className="inline-block text-2xl font-extrabold text-slate-900 tracking-tight">
-            InternMatch <span className="text-indigo-600">AI</span>
+          <Link to="/" className="inline-block text-2xl font-extrabold text-white tracking-tight">
+            InternMatch <span className="text-teal-300">AI</span>
           </Link>
-          <h2 className="text-3xl font-extrabold text-slate-900 mt-3">Select Your Workspace</h2>
-          <p className="text-sm text-slate-600 mt-1">Choose the appropriate portal to continue to your dashboard</p>
+          <h2 className="text-3xl font-extrabold text-white mt-3">Select Your Workspace</h2>
+          <p className="text-sm text-slate-300 mt-1">Choose the appropriate portal to continue to your dashboard</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -104,7 +110,7 @@ export default function RoleSelectionPage() {
         </div>
 
         <div className="mt-8 text-center">
-          <Link to="/login" className="text-xs text-slate-500 hover:text-indigo-600 font-semibold">
+          <Link to="/login" className="text-xs text-slate-200 hover:text-teal-300 font-semibold">
             Already have an account? Sign In here →
           </Link>
         </div>

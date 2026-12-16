@@ -3,11 +3,18 @@ const jwt = require('jsonwebtoken');
 const { User, StudentProfile, CompanyProfile, Notification } = require('../models');
 const { JWT_SECRET } = require('../middleware/auth');
 
+const STRONG_PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_\-+=[\]\\/'`~;]).{8,}$/;
+
 exports.registerStudent = async (req, res) => {
   try {
     const { name, email, password, college, degree, branch, semester, cgpa } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email and password are required' });
+    }
+    if (!STRONG_PASSWORD_REGEX.test(password)) {
+      return res.status(400).json({
+        error: 'Password is too weak. Use at least 8 characters including uppercase, lowercase, a number, and a special character (e.g. @, #, $, !).'
+      });
     }
 
     const existing = await User.findOne({ where: { email } });
@@ -66,6 +73,11 @@ exports.registerCompany = async (req, res) => {
     const { name, email, password, company_name, industry, website, description, location } = req.body;
     if (!name || !email || !password || !company_name) {
       return res.status(400).json({ error: 'Name, email, password and company name are required' });
+    }
+    if (!STRONG_PASSWORD_REGEX.test(password)) {
+      return res.status(400).json({
+        error: 'Password is too weak. Use at least 8 characters including uppercase, lowercase, a number, and a special character (e.g. @, #, $, !).'
+      });
     }
 
     const existing = await User.findOne({ where: { email } });

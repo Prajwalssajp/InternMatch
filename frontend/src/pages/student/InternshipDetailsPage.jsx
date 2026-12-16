@@ -88,7 +88,22 @@ export default function InternshipDetailsPage() {
       </div>
 
       {/* 4-Factor Matching Breakdown Panel */}
-      {matchResult && (
+      {data.resumeRequired ? (
+        <div className="bg-amber-50 dark:bg-amber-950/40 p-6 rounded-3xl border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-bold text-amber-900 dark:text-amber-200">Resume Required for AI Compatibility Score</h2>
+            <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">
+              Upload your PDF resume in the Resume Analyzer to unlock your 4-factor match breakdown for this role.
+            </p>
+          </div>
+          <Link
+            to="/student/resume-analyzer"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shrink-0"
+          >
+            Upload Resume →
+          </Link>
+        </div>
+      ) : matchResult && (
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
           <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
             AI 4-Factor Compatibility Breakdown

@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import CompatibilityGauge from '../../components/CompatibilityGauge';
 import SkillBadge from '../../components/SkillBadge';
-import { Search, Filter, Building, MapPin, Briefcase, Sparkles, CheckCircle2, XCircle } from 'lucide-react';
+import { Search, Filter, Building, MapPin, Briefcase, Sparkles, CheckCircle2, XCircle, FileUp, ArrowRight } from 'lucide-react';
 
 export default function RecommendationsPage() {
   const [recommendations, setRecommendations] = useState([]);
+  const [resumeRequired, setResumeRequired] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [domainFilter, setDomainFilter] = useState('ALL');
@@ -15,9 +16,10 @@ export default function RecommendationsPage() {
 
   useEffect(() => {
     api.get('/student/recommendations').then(res => {
+      setResumeRequired(Boolean(res.data.resumeRequired));
       setRecommendations(res.data.recommendations || []);
       setLoading(false);
-    });
+    }).catch(() => setLoading(false));
   }, []);
 
   const filtered = recommendations.filter(({ internship, match }) => {
@@ -32,6 +34,38 @@ export default function RecommendationsPage() {
   });
 
   if (loading) return <div className="text-center py-20 text-xs text-slate-500">Calculating AI recommendations...</div>;
+
+  if (resumeRequired) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 p-10 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+            <FileUp className="w-8 h-8" />
+          </div>
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Resume Upload Required</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            Upload Your Resume to Unlock AI Recommendations
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-lg mx-auto">
+            InternMatch AI does not display generic internship recommendations until your PDF resume has been uploaded and analyzed. Upload your resume to extract your skills, academic eligibility, and project experience for accurate 4-factor matching.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/student/resume-analyzer"
+              className="inline-flex items-center space-x-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all"
+            >
+              <FileUp className="w-4 h-4" />
+              <span>Go to Resume Analyzer</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

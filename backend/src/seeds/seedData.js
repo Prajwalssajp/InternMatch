@@ -64,6 +64,24 @@ async function seedDatabase() {
       website: 'https://razorpay.com',
       description: 'Converged payments solution automating modern fintech and banking workflows.',
       location: 'Koramangala, Bangalore'
+    },
+    {
+      name: 'TCS Campus Talent',
+      email: 'campus@tcs.com',
+      company_name: 'TCS (Tata Consultancy Services)',
+      industry: 'Enterprise IT & Digital Consulting',
+      website: 'https://www.tcs.com',
+      description: 'Global IT services, consulting, and business solutions organization driving enterprise digital and AI transformation.',
+      location: 'Whitefield, Bangalore'
+    },
+    {
+      name: 'Cognizant Early Careers',
+      email: 'careers@cognizant.com',
+      company_name: 'Cognizant',
+      industry: 'Digital Engineering & IT Services',
+      website: 'https://www.cognizant.com',
+      description: 'Modernizing technology, reimagining processes, and engineering intelligent cloud and software systems.',
+      location: 'Manyata Tech Park, Bangalore'
     }
   ];
 
@@ -466,6 +484,58 @@ async function seedDatabase() {
       stipend_amount: 'Rs. 42,000 / month',
       work_mode: 'Hybrid',
       location: 'Bangalore, India'
+    },
+    {
+      companyIndex: 5, // TCS
+      title: 'TCS Digital Software Engineer Intern',
+      domain: 'Enterprise Web Systems',
+      description: 'Design and develop scalable enterprise applications using Java, Spring Boot, React, and relational databases for global banking and retail clients.',
+      required_skills: ['Java', 'Spring Boot', 'React', 'SQL', 'Git'],
+      min_cgpa: 7.0,
+      seats: 5,
+      duration_weeks: 16,
+      stipend_amount: 'Rs. 30,000 / month',
+      work_mode: 'Hybrid',
+      location: 'Whitefield, Bangalore'
+    },
+    {
+      companyIndex: 5, // TCS
+      title: 'TCS Research & Applied AI Intern',
+      domain: 'Artificial Intelligence',
+      description: 'Build predictive analytics pipelines, NLP document classifiers, and Python ML microservices within TCS Innovation Labs.',
+      required_skills: ['Python', 'Machine Learning', 'NLP', 'SQL', 'Scikit-learn'],
+      min_cgpa: 7.5,
+      seats: 3,
+      duration_weeks: 12,
+      stipend_amount: 'Rs. 35,000 / month',
+      work_mode: 'On-site',
+      location: 'Bangalore, India'
+    },
+    {
+      companyIndex: 6, // Cognizant
+      title: 'Full Stack Cloud & React Intern',
+      domain: 'Full Stack Engineering',
+      description: 'Collaborate with Cognizant Digital Engineering pods to deliver modern Node.js, Express, React, and AWS cloud-native web apps.',
+      required_skills: ['JavaScript', 'React', 'Node.js', 'MySQL', 'AWS'],
+      min_cgpa: 7.0,
+      seats: 4,
+      duration_weeks: 14,
+      stipend_amount: 'Rs. 28,000 / month',
+      work_mode: 'Hybrid',
+      location: 'Manyata Tech Park, Bangalore'
+    },
+    {
+      companyIndex: 6, // Cognizant
+      title: 'Data Engineering & GenAI Analyst Intern',
+      domain: 'Data Analytics & AI',
+      description: 'Engineer automated ETL workflows, Python data transformations, and visualization dashboards for enterprise healthcare clients.',
+      required_skills: ['Python', 'SQL', 'Pandas', 'Data Visualization', 'Git'],
+      min_cgpa: 7.2,
+      seats: 3,
+      duration_weeks: 12,
+      stipend_amount: 'Rs. 30,000 / month',
+      work_mode: 'Remote',
+      location: 'Bangalore, India'
     }
   ];
 
@@ -527,11 +597,126 @@ async function seedDatabase() {
   console.log('----------------------------------------------------');
   console.log('Database seeded successfully:');
   console.log(`- 1 Admin account: admin@internmatch.ai (Password: Admin@123)`);
-  console.log(`- 5 Companies: Google Cloud, Infosys, Microsoft, Zerodha, Razorpay (Password: Password@123)`);
+  console.log(`- 7 Companies: Google Cloud, Infosys, Microsoft, Zerodha, Razorpay, TCS, Cognizant (Password: Password@123)`);
   console.log(`- 10 ISE Students: prajwal.ise@rvce.edu.in etc. (Password: Password@123)`);
-  console.log(`- 20 Realistic Internships across 5 domains`);
+  console.log(`- 24 Realistic Internships across core engineering domains`);
   console.log(`- 11 Initial candidate applications`);
   console.log('----------------------------------------------------');
+}
+
+/**
+ * Idempotently ensures TCS and Cognizant (and their internships) exist
+ * even when connecting to an already-populated database.
+ */
+async function ensureAdditionalCompanies() {
+  const hashedPassword = await bcrypt.hash('Password@123', 10);
+
+  const additions = [
+    {
+      user: {
+        name: 'TCS Campus Talent',
+        email: 'campus@tcs.com',
+        role: 'COMPANY'
+      },
+      profile: {
+        company_name: 'TCS (Tata Consultancy Services)',
+        industry: 'Enterprise IT & Digital Consulting',
+        website: 'https://www.tcs.com',
+        description: 'Global IT services, consulting, and business solutions organization driving enterprise digital and AI transformation.',
+        location: 'Whitefield, Bangalore'
+      },
+      internships: [
+        {
+          title: 'TCS Digital Software Engineer Intern',
+          domain: 'Enterprise Web Systems',
+          description: 'Design and develop scalable enterprise applications using Java, Spring Boot, React, and relational databases for global banking and retail clients.',
+          required_skills: ['Java', 'Spring Boot', 'React', 'SQL', 'Git'],
+          min_cgpa: 7.0,
+          seats: 5,
+          duration_weeks: 16,
+          stipend_amount: 'Rs. 30,000 / month',
+          work_mode: 'Hybrid',
+          location: 'Whitefield, Bangalore'
+        },
+        {
+          title: 'TCS Research & Applied AI Intern',
+          domain: 'Artificial Intelligence',
+          description: 'Build predictive analytics pipelines, NLP document classifiers, and Python ML microservices within TCS Innovation Labs.',
+          required_skills: ['Python', 'Machine Learning', 'NLP', 'SQL', 'Scikit-learn'],
+          min_cgpa: 7.5,
+          seats: 3,
+          duration_weeks: 12,
+          stipend_amount: 'Rs. 35,000 / month',
+          work_mode: 'On-site',
+          location: 'Bangalore, India'
+        }
+      ]
+    },
+    {
+      user: {
+        name: 'Cognizant Early Careers',
+        email: 'careers@cognizant.com',
+        role: 'COMPANY'
+      },
+      profile: {
+        company_name: 'Cognizant',
+        industry: 'Digital Engineering & IT Services',
+        website: 'https://www.cognizant.com',
+        description: 'Modernizing technology, reimagining processes, and engineering intelligent cloud and software systems.',
+        location: 'Manyata Tech Park, Bangalore'
+      },
+      internships: [
+        {
+          title: 'Full Stack Cloud & React Intern',
+          domain: 'Full Stack Engineering',
+          description: 'Collaborate with Cognizant Digital Engineering pods to deliver modern Node.js, Express, React, and AWS cloud-native web apps.',
+          required_skills: ['JavaScript', 'React', 'Node.js', 'MySQL', 'AWS'],
+          min_cgpa: 7.0,
+          seats: 4,
+          duration_weeks: 14,
+          stipend_amount: 'Rs. 28,000 / month',
+          work_mode: 'Hybrid',
+          location: 'Manyata Tech Park, Bangalore'
+        },
+        {
+          title: 'Data Engineering & GenAI Analyst Intern',
+          domain: 'Data Analytics & AI',
+          description: 'Engineer automated ETL workflows, Python data transformations, and visualization dashboards for enterprise healthcare clients.',
+          required_skills: ['Python', 'SQL', 'Pandas', 'Data Visualization', 'Git'],
+          min_cgpa: 7.2,
+          seats: 3,
+          duration_weeks: 12,
+          stipend_amount: 'Rs. 30,000 / month',
+          work_mode: 'Remote',
+          location: 'Bangalore, India'
+        }
+      ]
+    }
+  ];
+
+  for (const entry of additions) {
+    let user = await User.findOne({ where: { email: entry.user.email } });
+    if (!user) {
+      user = await User.create({ ...entry.user, password_hash: hashedPassword });
+    }
+    let companyProfile = await CompanyProfile.findOne({ where: { user_id: user.id } });
+    if (!companyProfile) {
+      companyProfile = await CompanyProfile.create({ user_id: user.id, ...entry.profile });
+    }
+    const existingCount = await Internship.count({ where: { company_id: companyProfile.id } });
+    if (existingCount === 0) {
+      for (const intern of entry.internships) {
+        await Internship.create({
+          company_id: companyProfile.id,
+          ...intern,
+          eligible_branches: ['Information Science and Engineering', 'Computer Science'],
+          min_semester: 5,
+          status: 'OPEN'
+        });
+      }
+      console.log(`[Init] Added ${entry.profile.company_name} and ${entry.internships.length} internships.`);
+    }
+  }
 }
 
 if (require.main === module) {
@@ -543,4 +728,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { seedDatabase };
+module.exports = { seedDatabase, ensureAdditionalCompanies };

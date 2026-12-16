@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff
 } from "lucide-react";
+import PasswordStrengthIndicator, { evaluatePasswordStrength } from "../components/PasswordStrengthIndicator";
 
 export default function StudentRegisterPage() {
   const { registerStudent } = useAuth();
@@ -31,6 +32,11 @@ export default function StudentRegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    const strength = evaluatePasswordStrength(formData.password);
+    if (!strength.checks.minLength || !strength.checks.hasSpecial || strength.tier === "weak") {
+      setError("Please create a stronger password (min 8 chars with uppercase, lowercase, number, and a special character like @, #, $, !).");
+      return;
+    }
     setLoading(true);
     try {
       await registerStudent(formData);
@@ -43,8 +49,14 @@ export default function StudentRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors">
-      <div className="max-w-md w-full bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+    <div className="relative min-h-screen bg-slate-950 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden transition-colors">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+        style={{ backgroundImage: "url('/images/auth-bg.jpg')" }}
+      ></div>
+      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] pointer-events-none"></div>
+
+      <div className="relative z-10 max-w-md w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-8 rounded-3xl border border-white/30 dark:border-slate-800 shadow-2xl">
         <div className="text-center mb-6">
           <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
             Student Registration
@@ -120,6 +132,7 @@ export default function StudentRegisterPage() {
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <PasswordStrengthIndicator password={formData.password} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

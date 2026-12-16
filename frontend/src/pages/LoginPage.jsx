@@ -44,23 +44,29 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full mx-auto">
+    <div className="relative min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden bg-slate-950">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+        style={{ backgroundImage: "url('/images/auth-bg.jpg')" }}
+      ></div>
+      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] pointer-events-none"></div>
+
+      <div className="max-w-md w-full mx-auto relative z-10">
         <div className="text-center mb-8">
           <Link
             to="/"
-            className="inline-flex items-center space-x-2 text-2xl font-extrabold text-slate-900 tracking-tight"
+            className="inline-flex items-center space-x-2 text-2xl font-extrabold text-white tracking-tight"
           >
             <span>InternMatch</span>
-            <span className="text-indigo-600">AI</span>
+            <span className="text-teal-300">AI</span>
           </Link>
-          <h2 className="text-2xl font-extrabold text-slate-900 mt-2">
+          <h2 className="text-2xl font-extrabold text-white mt-2">
             Sign in to your account
           </h2>
         </div>
 
         {/* 1-Click Demo Evaluation Box */}
-        <div className="mb-6 p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100">
+        <div className="mb-6 p-4 rounded-2xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-indigo-200/80 shadow-lg">
           <div className="text-xs font-bold text-indigo-900 uppercase tracking-wide flex items-center space-x-1 mb-2">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
             <span>1-Click Project Demonstration Login</span>
@@ -87,7 +93,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-8 rounded-3xl border border-white/30 dark:border-slate-800 shadow-2xl">
           {/* Role selector tabs */}
           <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl mb-6 text-xs font-bold">
             <button

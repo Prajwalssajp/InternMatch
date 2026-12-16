@@ -4,7 +4,7 @@ const path = require('path');
 require('dotenv').config();
 
 const { connectDB } = require('./config/db');
-const { seedDatabase } = require('./seeds/seedData');
+const { seedDatabase, ensureAdditionalCompanies } = require('./seeds/seedData');
 
 const authRoutes = require('./routes/auth');
 const studentRoutes = require('./routes/student');
@@ -59,6 +59,8 @@ async function startServer() {
     if (userCount === 0) {
       console.log('[Init] No users found. Auto-seeding initial demonstration data...');
       await seedDatabase();
+    } else {
+      await ensureAdditionalCompanies();
     }
 
     app.listen(PORT, () => {

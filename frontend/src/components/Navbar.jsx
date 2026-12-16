@@ -42,7 +42,7 @@ export default function Navbar() {
               <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-700 dark:from-white dark:via-slate-100 dark:to-indigo-300 bg-clip-text text-transparent">InternMatch</span>
               <span className="px-1.5 py-0.2 text-[10px] font-bold uppercase rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 tracking-wider">AI</span>
             </div>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium -mt-1 hidden sm:block">ISE Recommendation & Allocation</p>
+            <p className="text-[10px] text-slate-400 dark:text-slate-500 font-medium -mt-1 hidden sm:block">Internship Recommendation & Allocation Engine</p>
           </div>
         </Link>
 

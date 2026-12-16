@@ -16,6 +16,7 @@ export default function StudentDashboard() {
   const { user } = useAuth();
   const [profile, setProfile] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
+  const [resumeRequired, setResumeRequired] = useState(false);
   const [applications, setApplications] = useState([]);
   const [roadmap, setRoadmap] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +31,7 @@ export default function StudentDashboard() {
           api.get('/student/roadmap')
         ]);
         setProfile(profRes.data.profile);
+        setResumeRequired(Boolean(recRes.data.resumeRequired));
         setRecommendations(recRes.data.recommendations?.slice(0, 4) || []);
         setApplications(appRes.data.applications || []);
         setRoadmap(roadRes.data.roadmap);
@@ -50,12 +52,18 @@ export default function StudentDashboard() {
     );
   }
 
-  // Visual Chart Data
+  // Dynamic 4-Factor Readiness Data calculated from actual profile fields
+  const skillCount = (profile?.skills || []).length;
+  const interestCount = ((profile?.interests || []).length || (profile?.preferred_domains || []).length);
+  const projectCount = (profile?.projects || []).length;
+  const cgpaVal = parseFloat(profile?.cgpa || 0);
+  const eligibilityPct = (cgpaVal >= 8.0 ? 100 : cgpaVal >= 7.0 ? 85 : cgpaVal > 0 ? 60 : 20);
+
   const readinessData = [
-    { subject: 'Skills (50%)', score: 85, fullMark: 100 },
-    { subject: 'Interests (20%)', score: 90, fullMark: 100 },
-    { subject: 'Projects (20%)', score: 80, fullMark: 100 },
-    { subject: 'Eligibility (10%)', score: 100, fullMark: 100 },
+    { subject: 'Skills (50%)', score: Math.min(skillCount * 15, 100), fullMark: 100 },
+    { subject: 'Interests (20%)', score: Math.min(interestCount * 30, 100), fullMark: 100 },
+    { subject: 'Projects (20%)', score: Math.min(projectCount * 40, 100), fullMark: 100 },
+    { subject: 'Eligibility (10%)', score: eligibilityPct, fullMark: 100 },
   ];
 
   const appStatusCounts = {
@@ -83,7 +91,9 @@ export default function StudentDashboard() {
               Welcome back, {user?.name || 'Student'}!
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
-              Your AI compatibility engine is actively evaluating 20 live corporate internships against your skills and projects.
+              {resumeRequired
+                ? 'Upload your PDF resume in the Resume Analyzer to unlock personalized AI internship recommendations.'
+                : 'Your AI compatibility engine is actively evaluating live corporate internships against your resume skills and projects.'}
             </p>
           </div>
 
@@ -202,14 +212,30 @@ export default function StudentDashboard() {
             <p className="text-xs text-slate-500">Ranked by real-time multi-factor compatibility</p>
           </div>
           <Link
-            to="/student/recommendations"
+            to={resumeRequired ? '/student/resume-analyzer' : '/student/recommendations'}
             className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center space-x-1"
           >
-            <span>Explore All 20 Listings</span>
+            <span>{resumeRequired ? 'Upload Resume First' : 'Explore All Listings'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
+        {resumeRequired ? (
+          <div className="p-8 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 text-center space-y-3">
+            <FileCheck className="w-10 h-10 text-indigo-600 mx-auto" />
+            <h3 className="text-base font-bold text-slate-900">Resume Upload Required for AI Recommendations</h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto">
+              To prevent generic matches, InternMatch AI generates internship recommendations only after extracting verified skills, projects, and academic details from your uploaded PDF resume.
+            </p>
+            <Link
+              to="/student/resume-analyzer"
+              className="inline-flex items-center space-x-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+            >
+              <span>Upload PDF Resume Now</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {recommendations.map(({ internship, match }) => (
             <div
@@ -255,6 +281,7 @@ export default function StudentDashboard() {
             </div>
           ))}
         </div>
+        )}
       </div>
 
     </div>

@@ -72,7 +72,7 @@ export default function RoadmapPage() {
         <div>
           <div className="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-xs font-bold mb-2">
             <Compass className="w-3.5 h-3.5" />
-            <span>4-Week Structured ISE Learning Path</span>
+            <span>4-Week Structured Learning Path</span>
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">Personalized Learning Roadmap</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

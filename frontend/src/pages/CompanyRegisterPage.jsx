@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Building2, AlertCircle } from 'lucide-react';
+import { Building2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import PasswordStrengthIndicator, { evaluatePasswordStrength } from '../components/PasswordStrengthIndicator';
 
 export default function CompanyRegisterPage() {
   const { registerCompany } = useAuth();
@@ -18,10 +19,16 @@ export default function CompanyRegisterPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const strength = evaluatePasswordStrength(formData.password);
+    if (!strength.checks.minLength || !strength.checks.hasSpecial || strength.tier === 'weak') {
+      setError('Please create a stronger password (min 8 chars with uppercase, lowercase, number, and a special character like @, #, $, !).');
+      return;
+    }
     setLoading(true);
     try {
       await registerCompany(formData);
@@ -34,11 +41,17 @@ export default function CompanyRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+    <div className="relative min-h-screen bg-slate-950 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+        style={{ backgroundImage: "url('/images/auth-bg.jpg')" }}
+      ></div>
+      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] pointer-events-none"></div>
+
+      <div className="relative z-10 max-w-md w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-8 rounded-3xl border border-white/30 dark:border-slate-800 shadow-2xl">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-extrabold text-slate-900">Recruiter Registration</h2>
-          <p className="text-xs text-slate-500 mt-1">Hire verified Information Science students</p>
+          <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Recruiter Registration</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Hire verified engineering talent</p>
         </div>
 
         {error && (
@@ -86,15 +99,26 @@ export default function CompanyRegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none"
-            />
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                placeholder="••••••••"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="w-full px-3 py-2 pr-10 text-xs border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 focus:outline-none dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-teal-600"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            <PasswordStrengthIndicator password={formData.password} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

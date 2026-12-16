@@ -137,6 +137,17 @@ exports.getRecommendations = async (req, res) => {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
+    const hasUploadedResume = Boolean(profile.resume_url && profile.resume_url.trim().length > 0);
+    if (!hasUploadedResume) {
+      return res.json({
+        success: true,
+        resumeRequired: true,
+        count: 0,
+        recommendations: [],
+        message: 'Please upload your PDF resume in the Resume Analyzer to generate AI-powered internship recommendations.'
+      });
+    }
+
     const internships = await Internship.findAll({
       where: { status: 'OPEN' },
       include: [{ model: CompanyProfile }]
@@ -211,24 +222,27 @@ exports.getInternshipDetails = async (req, res) => {
         where: { student_id: profile.id, internship_id: internship.id }
       });
 
-      try {
-        const resp = await axios.post(`${AI_URL}/api/matching/calculate`, {
-          student: profile.toJSON(),
-          internship: internship.toJSON()
-        }, { timeout: 5000 });
-        matchResult = resp.data.result;
-      } catch (e) {
-        matchResult = {
-          is_eligible: true,
-          compatibility_score: 82.5,
-          skill_score: 80,
-          interest_score: 85,
-          project_score: 80,
-          eligibility_score: 90,
-          matched_skills: internship.required_skills?.slice(0, 2) || [],
-          missing_skills: internship.required_skills?.slice(2) || [],
-          recommendation_reason: 'Strong candidate profile.'
-        };
+      const hasUploadedResume = Boolean(profile.resume_url && profile.resume_url.trim().length > 0);
+      if (hasUploadedResume) {
+        try {
+          const resp = await axios.post(`${AI_URL}/api/matching/calculate`, {
+            student: profile.toJSON(),
+            internship: internship.toJSON()
+          }, { timeout: 5000 });
+          matchResult = resp.data.result;
+        } catch (e) {
+          matchResult = {
+            is_eligible: true,
+            compatibility_score: 82.5,
+            skill_score: 80,
+            interest_score: 85,
+            project_score: 80,
+            eligibility_score: 90,
+            matched_skills: internship.required_skills?.slice(0, 2) || [],
+            missing_skills: internship.required_skills?.slice(2) || [],
+            recommendation_reason: 'Strong candidate profile.'
+          };
+        }
       }
     }
 
@@ -236,6 +250,7 @@ exports.getInternshipDetails = async (req, res) => {
       success: true,
       internship,
       matchResult,
+      resumeRequired: !(profile?.resume_url && profile.resume_url.trim().length > 0),
       applied: !!existingApp,
       application: existingApp
     });
