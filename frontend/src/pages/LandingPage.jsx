@@ -14,68 +14,68 @@ export default function LandingPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32 bg-white border-b border-slate-200">
+      <section className="relative overflow-hidden pt-16 pb-24 lg:pt-24 lg:pb-32 bg-slate-950 border-b border-slate-800">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
           style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
         ></div>
-        <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/85 to-indigo-50/70 pointer-events-none"></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-indigo-950/55 to-slate-950/85 pointer-events-none"></div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-6 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-teal-200 text-xs font-bold mb-6 shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-teal-300" />
               <span>Next-Generation Career Matching Platform</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.15] drop-shadow-sm">
               AI-Based Internship <br />
-              <span className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-teal-500 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-indigo-300 via-cyan-200 to-teal-300 bg-clip-text text-transparent">
                 Recommendation & Allocation
               </span>
             </h1>
 
-            <p className="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed">
+            <p className="mt-6 text-base sm:text-lg text-slate-200 leading-relaxed drop-shadow-sm">
               InternMatch AI connects ambitious students with high-growth tech internships using intelligent NLP resume parsing, multi-factor compatibility scoring, and quota-constrained company allocation.
             </p>
 
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
               <Link
                 to="/roles"
-                className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center space-x-2 transition-all hover:scale-105"
+                className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/35 flex items-center space-x-2 transition-all hover:scale-105"
               >
                 <span>Launch Matching Engine</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/login"
-                className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 shadow-sm transition-all"
+                className="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold text-sm border border-white/30 shadow-sm transition-all"
               >
                 Sign In to Portal
               </Link>
             </div>
 
             {/* Quick Demo Launch Bar */}
-            <div className="mt-12 p-4 bg-slate-50 rounded-2xl border border-slate-200/80 max-w-xl mx-auto">
-              <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">⚡ Instant Demonstration Logins</div>
+            <div className="mt-12 p-4 bg-slate-900/75 backdrop-blur-md rounded-2xl border border-white/15 max-w-xl mx-auto shadow-xl">
+              <div className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">⚡ Instant Demonstration Logins</div>
               <div className="flex flex-wrap justify-center gap-2">
                 <button
                   onClick={async () => { await switchDemoRole('STUDENT'); navigate('/student/dashboard'); }}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Student Portal (Prajwal)</span>
                 </button>
                 <button
                   onClick={async () => { await switchDemoRole('COMPANY'); navigate('/company/dashboard'); }}
-                  className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
                 >
                   <Building2 className="w-3.5 h-3.5" />
                   <span>Company Portal (Google)</span>
                 </button>
                 <button
                   onClick={async () => { await switchDemoRole('ADMIN'); navigate('/admin/dashboard'); }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-white/10"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Admin Portal</span>

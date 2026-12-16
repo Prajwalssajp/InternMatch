@@ -49,7 +49,7 @@ export default function LoginPage() {
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
         style={{ backgroundImage: "url('/images/auth-bg.jpg')" }}
       ></div>
-      <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] pointer-events-none"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0.55)_0%,rgba(15,23,42,0.18)_100%)] pointer-events-none"></div>
 
       <div className="max-w-md w-full mx-auto relative z-10">
         <div className="text-center mb-8">
