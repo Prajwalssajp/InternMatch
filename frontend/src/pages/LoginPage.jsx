@@ -40,7 +40,6 @@ export default function LoginPage() {
     await switchDemoRole(type);
     if (type === "STUDENT") navigate("/student/dashboard");
     else if (type === "COMPANY") navigate("/company/dashboard");
-    else if (type === "ADMIN") navigate("/admin/dashboard");
   };
 
   return (
@@ -71,7 +70,7 @@ export default function LoginPage() {
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
             <span>1-Click Project Demonstration Login</span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleDemoFill("STUDENT")}
               className="py-1.5 px-2 bg-white hover:bg-indigo-600 hover:text-white rounded-xl border border-indigo-200 text-[11px] font-bold text-indigo-700 transition-all text-center"
@@ -83,12 +82,6 @@ export default function LoginPage() {
               className="py-1.5 px-2 bg-white hover:bg-teal-600 hover:text-white rounded-xl border border-teal-200 text-[11px] font-bold text-teal-700 transition-all text-center"
             >
               Recruiter
-            </button>
-            <button
-              onClick={() => handleDemoFill("ADMIN")}
-              className="py-1.5 px-2 bg-white hover:bg-slate-900 hover:text-white rounded-xl border border-slate-300 text-[11px] font-bold text-slate-800 transition-all text-center"
-            >
-              Admin
             </button>
           </div>
         </div>
@@ -122,8 +115,8 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setRoleTab("ADMIN");
-                setEmail("admin@internmatch.ai");
-                setPassword("Admin@123");
+                setEmail("");
+                setPassword("");
               }}
               className={`py-1.5 rounded-lg transition-all ${roleTab === "ADMIN" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
             >

@@ -104,19 +104,6 @@ export default function Navbar() {
                   </div>
                   {role === 'COMPANY' && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
                 </button>
-                <button
-                  onClick={() => { switchDemoRole('ADMIN'); setShowDemoMenu(false); navigate('/admin/dashboard'); }}
-                  className="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center justify-between text-slate-800 dark:text-slate-200"
-                >
-                  <div className="flex items-center space-x-2">
-                    <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                    <div>
-                      <div className="font-semibold">System Administrator</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Platform Moderation</div>
-                    </div>
-                  </div>
-                  {role === 'ADMIN' && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
-                </button>
               </div>
             )}
           </div>

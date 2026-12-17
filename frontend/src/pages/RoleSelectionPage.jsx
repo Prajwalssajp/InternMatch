@@ -96,14 +96,8 @@ export default function RoleSelectionPage() {
                 to="/login"
                 className="w-full block py-2.5 px-4 text-center text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 rounded-xl transition-colors shadow-sm"
               >
-                Admin Sign In
+                Admin Sign In (Credentials Required)
               </Link>
-              <button
-                onClick={() => { switchDemoRole('ADMIN'); navigate('/admin/dashboard'); }}
-                className="w-full py-2 px-4 text-center text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-              >
-                ⚡ 1-Click Demo Login
-              </button>
             </div>
           </div>
 

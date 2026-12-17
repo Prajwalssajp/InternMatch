@@ -73,13 +73,6 @@ export default function LandingPage() {
                   <Building2 className="w-3.5 h-3.5" />
                   <span>Company Portal (Google)</span>
                 </button>
-                <button
-                  onClick={async () => { await switchDemoRole('ADMIN'); navigate('/admin/dashboard'); }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-white/10"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Admin Portal</span>
-                </button>
               </div>
             </div>
 

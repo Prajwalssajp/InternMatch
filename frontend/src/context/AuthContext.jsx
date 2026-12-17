@@ -64,8 +64,6 @@ export const AuthProvider = ({ children }) => {
         await login('prajwal.ise@rvce.edu.in', 'Password@123', 'STUDENT');
       } else if (roleType === 'COMPANY') {
         await login('recruiter@google.com', 'Password@123', 'COMPANY');
-      } else if (roleType === 'ADMIN') {
-        await login('admin@internmatch.ai', 'Admin@123', 'ADMIN');
       }
     } catch (e) {
       console.error('Demo switch error:', e);
