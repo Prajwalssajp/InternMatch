@@ -88,6 +88,26 @@ def batch_rank():
     ranked = rank_candidates_for_internship(candidates, internship)
     return jsonify({"success": True, "ranked_candidates": ranked})
 
+
+@app.route("/api/matching/recommend-all", methods=["POST"])
+def recommend_all():
+    """Batch calculates 4-factor compatibility across all internships for one student."""
+    body = request.get_json() or {}
+    student = body.get("student")
+    internships = body.get("internships", [])
+
+    if not student:
+        return jsonify({"error": "Missing student payload"}), 400
+
+    results = []
+    for intern in internships:
+        results.append({
+            "internship_id": intern.get("id"),
+            "result": calculate_compatibility_score(student, intern)
+        })
+
+    return jsonify({"success": True, "results": results})
+
 @app.route("/api/gap-analysis", methods=["POST"])
 def gap_analysis():
     """Performs skill gap analysis."""

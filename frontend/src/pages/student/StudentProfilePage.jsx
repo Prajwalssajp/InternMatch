@@ -35,18 +35,17 @@ export default function StudentProfilePage() {
     });
   }, []);
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const persistProfile = async (updatedProfile, customMsg = 'Profile saved & AI recommendations updated!') => {
     setSaving(true);
     setMsg('');
     try {
       const payload = {
-        ...profile,
-        preferred_domains: profile.interests || []
+        ...updatedProfile,
+        preferred_domains: updatedProfile.interests || []
       };
       const res = await api.put('/student/profile', payload);
       setProfile(res.data.profile);
-      setMsg('Profile updated successfully! AI matching factors refreshed.');
+      setMsg(customMsg);
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,53 +53,75 @@ export default function StudentProfilePage() {
     }
   };
 
-  const addSkill = () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
+    await persistProfile(profile, 'Profile updated successfully! AI matching factors refreshed.');
+  };
+
+  const addSkill = async () => {
     if (!newSkill.trim()) return;
     const updated = Array.from(new Set([...(profile.skills || []), newSkill.trim()]));
-    setProfile({ ...profile, skills: updated });
+    const nextProfile = { ...profile, skills: updated };
+    setProfile(nextProfile);
     setNewSkill('');
+    await persistProfile(nextProfile, `Added skill "${newSkill.trim()}" and refreshed AI matching!`);
   };
 
-  const removeSkill = (s) => {
-    setProfile({ ...profile, skills: (profile.skills || []).filter(item => item !== s) });
+  const removeSkill = async (s) => {
+    const nextProfile = { ...profile, skills: (profile.skills || []).filter(item => item !== s) };
+    setProfile(nextProfile);
+    await persistProfile(nextProfile, 'Skill removed & AI matching refreshed.');
   };
 
-  const addInterest = (value = newInterest) => {
+  const addInterest = async (value = newInterest) => {
     const clean = value.trim();
     if (!clean) return;
     const updated = Array.from(new Set([...(profile.interests || []), clean]));
-    setProfile({ ...profile, interests: updated, preferred_domains: updated });
+    const nextProfile = { ...profile, interests: updated, preferred_domains: updated };
+    setProfile(nextProfile);
     if (value === newInterest) setNewInterest('');
+    await persistProfile(nextProfile, `Added interest "${clean}" and refreshed AI matching!`);
   };
 
-  const removeInterest = (interest) => {
+  const removeInterest = async (interest) => {
     const updated = (profile.interests || []).filter(item => item !== interest);
-    setProfile({ ...profile, interests: updated, preferred_domains: updated });
+    const nextProfile = { ...profile, interests: updated, preferred_domains: updated };
+    setProfile(nextProfile);
+    await persistProfile(nextProfile, 'Interest removed & AI matching refreshed.');
   };
 
-  const addLocation = () => {
+  const addLocation = async () => {
     const clean = newLocation.trim();
     if (!clean) return;
     const updated = Array.from(new Set([...(profile.preferred_locations || []), clean]));
-    setProfile({ ...profile, preferred_locations: updated });
+    const nextProfile = { ...profile, preferred_locations: updated };
+    setProfile(nextProfile);
     setNewLocation('');
+    await persistProfile(nextProfile, `Added preferred location "${clean}" and refreshed AI matching!`);
   };
 
-  const removeLocation = (loc) => {
-    setProfile({
+  const removeLocation = async (loc) => {
+    const nextProfile = {
       ...profile,
       preferred_locations: (profile.preferred_locations || []).filter(item => item !== loc)
-    });
+    };
+    setProfile(nextProfile);
+    await persistProfile(nextProfile, 'Location preference updated.');
   };
 
-  const addProject = () => {
+  const addProject = async () => {
     if (!newProject.trim()) return;
-    setProfile({ ...profile, projects: [...(profile.projects || []), newProject.trim()] });
+    const clean = newProject.trim();
+    const nextProfile = { ...profile, projects: [...(profile.projects || []), clean] };
+    setProfile(nextProfile);
     setNewProject('');
+    await persistProfile(nextProfile, 'Added project and refreshed AI matching!');
   };
 
-  const removeProject = (index) => {
-    setProfile({ ...profile, projects: (profile.projects || []).filter((_, i) => i !== index) });
+  const removeProject = async (index) => {
+    const nextProfile = { ...profile, projects: (profile.projects || []).filter((_, i) => i !== index) };
+    setProfile(nextProfile);
+    await persistProfile(nextProfile, 'Project removed & AI matching refreshed.');
   };
 
   if (loading) return <div className="text-center py-20 text-xs text-slate-500">Loading student profile...</div>;

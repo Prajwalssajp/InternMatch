@@ -2,27 +2,133 @@
 AI-Based Matching Engine for InternMatch AI
 Implements the 4-Factor Weighted Formula:
 Compatibility Score = (Skill * 0.50) + (Interest * 0.20) + (Project * 0.20) + (Eligibility * 0.10)
-Uses TF-IDF + Cosine Similarity and hard eligibility filters.
+Uses TF-IDF + Cosine Similarity, domain synonym expansion, fuzzy token matching, and hard eligibility filters.
 """
+import re
+from difflib import SequenceMatcher
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
-import numpy as np
+
+DOMAIN_SYNONYMS = {
+    "ml": "machine learning ml",
+    "ai": "artificial intelligence ai",
+    "genai": "generative ai artificial intelligence llm nlp",
+    "llm": "large language model artificial intelligence nlp",
+    "dl": "deep learning neural network ai",
+    "nlp": "natural language processing text ai",
+    "fullstack": "full stack frontend backend web systems enterprise",
+    "full stack": "full stack frontend backend web systems enterprise",
+    "web": "web frontend backend full stack javascript react node",
+    "cloud": "cloud computing cloud infrastructure aws gcp google cloud azure devops",
+    "devops": "devops ci cd docker kubernetes linux cloud infrastructure",
+    "sre": "site reliability engineering kubernetes docker linux cloud",
+    "fintech": "fintech financial technology payments banking",
+    "data": "data science data analytics engineering sql pandas",
+    "analytics": "analytics business intelligence data visualization sql pandas",
+    "security": "cybersecurity security network penetration testing",
+    "cybersecurity": "cybersecurity security network defense cryptography",
+    "mobile": "mobile android kotlin app development",
+}
+
+SKILL_ALIASES = {
+    "js": "javascript",
+    "ts": "typescript",
+    "reactjs": "react",
+    "react.js": "react",
+    "nodejs": "node.js",
+    "node": "node.js",
+    "expressjs": "express.js",
+    "express": "express.js",
+    "nextjs": "next.js",
+    "postgres": "postgresql",
+    "sklearn": "scikit-learn",
+    "scikit learn": "scikit-learn",
+    "ml": "machine learning",
+    "dl": "deep learning",
+    "ai": "artificial intelligence",
+    "gcp": "google cloud",
+    "dsa": "data structures",
+    "db": "sql",
+    "tailwindcss": "tailwind css",
+    "tailwind": "tailwind css",
+}
+
+STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "built", "by", "for", "from",
+    "in", "into", "is", "it", "of", "on", "or", "project", "systems", "the",
+    "to", "using", "with", "work", "application", "intern", "engineer", "developer"
+}
+
+
+def ensure_list(val):
+    if isinstance(val, list):
+        return [str(v).strip() for v in val if str(v).strip()]
+    if isinstance(val, str):
+        return [v.strip() for v in val.split(",") if v.strip()]
+    return []
+
+
+def tokenize(text):
+    words = re.findall(r"[a-z0-9\+\#\.]+", (text or "").lower())
+    return [w for w in words if len(w) > 1 and w not in STOP_WORDS]
+
+
+def expand_text(text):
+    lower = (text or "").lower()
+    extras = [lower]
+    for key, expansion in DOMAIN_SYNONYMS.items():
+        if re.search(rf"\b{re.escape(key)}\b", lower):
+            extras.append(expansion)
+    return " ".join(extras)
+
 
 def calculate_text_similarity(text1, text2):
-    """Computes Cosine Similarity (0-100) using TF-IDF."""
-    if not text1.strip() or not text2.strip():
-        return 50.0
+    """Computes Cosine Similarity (0-100) using TF-IDF with domain expansion."""
+    t1 = expand_text(text1).strip()
+    t2 = expand_text(text2).strip()
+    if not t1 or not t2:
+        return 0.0
     try:
-        vectorizer = TfidfVectorizer(stop_words='english')
-        tfidf = vectorizer.fit_transform([text1, text2])
+        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+        tfidf = vectorizer.fit_transform([t1, t2])
         sim = cosine_similarity(tfidf[0:1], tfidf[1:2])[0][0]
         return round(float(sim * 100), 1)
     except Exception:
-        # Fallback keyword overlap
-        w1 = set(text1.lower().split())
-        w2 = set(text2.lower().split())
+        w1 = set(tokenize(t1))
+        w2 = set(tokenize(t2))
         overlap = len(w1 & w2) / max(len(w1 | w2), 1)
         return round(float(overlap * 100), 1)
+
+
+def fuzzy_token_overlap(source_text, target_text):
+    """Returns 0-100 overlap supporting minor typos (e.g. 'larning' -> 'learning')."""
+    src_tokens = tokenize(expand_text(source_text))
+    tgt_tokens = tokenize(expand_text(target_text))
+    if not src_tokens or not tgt_tokens:
+        return 0.0
+
+    tgt_set = set(tgt_tokens)
+    matched = 0.0
+    for st in src_tokens:
+        if st in tgt_set:
+            matched += 1.0
+        elif len(st) >= 4:
+            best = max(
+                (SequenceMatcher(None, st, tt).ratio() for tt in tgt_set if len(tt) >= 4),
+                default=0.0
+            )
+            if best >= 0.80:
+                matched += 0.85
+
+    # Coverage relative to shorter meaningful token set prevents dilution when user adds more entries
+    denom = max(min(len(set(src_tokens)), len(tgt_set)), 1)
+    return min((matched / denom) * 100.0, 100.0)
+
+
+def normalize_skill(skill):
+    clean = skill.strip().lower()
+    return SKILL_ALIASES.get(clean, clean)
+
 
 def check_mandatory_eligibility(student, internship):
     """
@@ -32,32 +138,28 @@ def check_mandatory_eligibility(student, internship):
     - Minimum Semester
     Returns (is_eligible, reason)
     """
-    student_cgpa = float(student.get("cgpa", 0.0))
-    min_cgpa = float(internship.get("min_cgpa", 0.0))
+    student_cgpa = float(student.get("cgpa") or 0.0)
+    min_cgpa = float(internship.get("min_cgpa") or 0.0)
     if student_cgpa < min_cgpa:
         return False, f"Candidate CGPA ({student_cgpa}) is below required minimum ({min_cgpa})."
 
-    # Branch check
-    eligible_branches = internship.get("eligible_branches", [])
-    if isinstance(eligible_branches, str):
-        eligible_branches = [b.strip() for b in eligible_branches.split(",")]
-    
-    student_branch = student.get("branch", "").strip().lower()
-    if eligible_branches:
+    eligible_branches = ensure_list(internship.get("eligible_branches", []))
+    student_branch = str(student.get("branch") or "").strip().lower()
+    if eligible_branches and student_branch:
         branch_matched = any(
-            eb.strip().lower() in student_branch or student_branch in eb.strip().lower() or eb.strip().lower() == "all"
+            eb.lower() in student_branch or student_branch in eb.lower() or eb.lower() == "all"
             for eb in eligible_branches
         )
         if not branch_matched:
             return False, f"Branch ({student.get('branch')}) is not listed in eligible branches."
 
-    # Semester check
-    student_sem = int(student.get("semester", 5))
-    min_sem = int(internship.get("min_semester", 4))
+    student_sem = int(student.get("semester") or 5)
+    min_sem = int(internship.get("min_semester") or 4)
     if student_sem < min_sem:
         return False, f"Candidate semester ({student_sem}) is lower than minimum ({min_sem})."
 
     return True, "All mandatory eligibility criteria met."
+
 
 def calculate_compatibility_score(student, internship):
     """
@@ -70,55 +172,104 @@ def calculate_compatibility_score(student, internship):
     is_eligible, eligibility_reason = check_mandatory_eligibility(student, internship)
 
     # 1. Skill Matching (50%)
-    student_skills = set(s.strip().lower() for s in student.get("skills", []))
-    raw_req_skills = internship.get("required_skills", [])
-    if isinstance(raw_req_skills, str):
-        raw_req_skills = [s.strip() for s in raw_req_skills.split(",")]
-    
-    req_skills = [s.strip() for s in raw_req_skills if s.strip()]
+    raw_student_skills = ensure_list(student.get("skills", []))
+    student_skills_norm = {normalize_skill(s) for s in raw_student_skills}
+    req_skills = ensure_list(internship.get("required_skills", []))
+
     matched_skills = []
     missing_skills = []
-
     for req in req_skills:
-        if req.lower() in student_skills:
+        req_norm = normalize_skill(req)
+        if req_norm in student_skills_norm or any(
+            SequenceMatcher(None, req_norm, ss).ratio() >= 0.88
+            for ss in student_skills_norm if len(req_norm) >= 4
+        ):
             matched_skills.append(req)
         else:
             missing_skills.append(req)
 
-    if len(req_skills) > 0:
-        skill_score = (len(matched_skills) / len(req_skills)) * 100.0
-    else:
-        skill_score = 100.0
+    skill_score = (len(matched_skills) / len(req_skills)) * 100.0 if req_skills else 100.0
     skill_score = min(max(skill_score, 0.0), 100.0)
 
     # 2. Interest and Domain Matching (20%)
-    student_interests = " ".join(student.get("interests", []))
-    if not student_interests:
-        student_interests = " ".join(student.get("preferred_domains", []))
-    
-    internship_domain = internship.get("domain", "") + " " + internship.get("title", "")
-    interest_sim = calculate_text_similarity(student_interests, internship_domain)
-    # Give a healthy baseline if student has broad interest
-    interest_score = min(max(interest_sim * 1.2 + 20.0 if student_interests else 50.0, 0.0), 100.0)
+    # Evaluate each interest/domain independently so adding new interests NEVER dilutes existing matches
+    interests_list = list(dict.fromkeys(
+        ensure_list(student.get("interests", [])) + ensure_list(student.get("preferred_domains", []))
+    ))
+    internship_domain_text = " ".join([
+        str(internship.get("domain") or ""),
+        str(internship.get("title") or ""),
+        " ".join(req_skills),
+        str(internship.get("description") or "")
+    ])
+
+    if not interests_list:
+        interest_score = 25.0
+    else:
+        item_scores = []
+        for item in interests_list:
+            tfidf_sim = calculate_text_similarity(item, internship_domain_text)
+            fuzzy_sim = fuzzy_token_overlap(item, internship_domain_text)
+            combined = max(tfidf_sim * 1.45, fuzzy_sim * 0.92)
+            item_scores.append(min(combined, 100.0))
+
+        item_scores.sort(reverse=True)
+        best_interest = item_scores[0]
+        second_interest = item_scores[1] if len(item_scores) > 1 else best_interest
+        breadth_bonus = min(len(interests_list) * 4.0, 16.0)
+        interest_score = min(max(20.0 + (best_interest * 0.55) + (second_interest * 0.15) + breadth_bonus, 25.0), 100.0)
 
     # 3. Project Experience Matching (20%)
-    projects = student.get("projects", [])
-    if isinstance(projects, list):
-        projects_text = " ".join(projects)
-    else:
-        projects_text = str(projects)
+    # Evaluate each project individually so adding relevant/typos-tolerant projects strictly boosts score
+    projects_list = ensure_list(student.get("projects", []))
+    meaningful_projects = [
+        p for p in projects_list
+        if "[one line description]" not in p.lower() and "[project url" not in p.lower()
+    ]
+    effective_projects = meaningful_projects or projects_list
 
-    internship_desc = internship.get("description", "") + " " + " ".join(req_skills)
-    project_sim = calculate_text_similarity(projects_text, internship_desc)
-    project_score = min(max(project_sim * 1.3 + 25.0 if projects_text else 40.0, 0.0), 100.0)
+    internship_project_text = " ".join([
+        str(internship.get("title") or ""),
+        str(internship.get("domain") or ""),
+        str(internship.get("description") or ""),
+        " ".join(req_skills)
+    ])
+
+    if not projects_list:
+        project_score = 20.0
+    else:
+        proj_scores = []
+        for proj in effective_projects:
+            tfidf_sim = calculate_text_similarity(proj, internship_project_text)
+            fuzzy_sim = fuzzy_token_overlap(proj, internship_project_text)
+            combined = max(tfidf_sim * 1.5, fuzzy_sim * 0.90)
+            proj_scores.append(min(combined, 100.0))
+
+        proj_scores.sort(reverse=True)
+        best_proj = proj_scores[0]
+        second_proj = proj_scores[1] if len(proj_scores) > 1 else best_proj * 0.7
+        depth_bonus = min(len(effective_projects) * 6.0, 18.0)
+        project_score = min(max(18.0 + (best_proj * 0.55) + (second_proj * 0.15) + depth_bonus, 25.0), 100.0)
 
     # 4. Eligibility Score (10%)
     if is_eligible:
-        student_cgpa = float(student.get("cgpa", 8.0))
-        min_cgpa = float(internship.get("min_cgpa", 7.0))
-        # Margin above cutoff
-        cgpa_bonus = min(max((student_cgpa - min_cgpa) * 20.0, 0.0), 30.0)
-        eligibility_score = min(70.0 + cgpa_bonus, 100.0)
+        student_cgpa = float(student.get("cgpa") or 8.0)
+        min_cgpa = float(internship.get("min_cgpa") or 7.0)
+        cgpa_bonus = min(max((student_cgpa - min_cgpa) * 15.0, 0.0), 20.0)
+
+        student_sem = int(student.get("semester") or 5)
+        min_sem = int(internship.get("min_semester") or 4)
+        sem_bonus = min(max((student_sem - min_sem) * 2.5, 0.0), 7.5)
+
+        pref_locs = [l.lower() for l in ensure_list(student.get("preferred_locations", []))]
+        intern_loc = str(internship.get("location") or "").lower()
+        work_mode = str(internship.get("work_mode") or "").lower()
+        loc_bonus = 7.5 if any(
+            loc in intern_loc or loc in work_mode or work_mode == "remote"
+            for loc in pref_locs
+        ) else (3.0 if pref_locs else 0.0)
+
+        eligibility_score = min(65.0 + cgpa_bonus + sem_bonus + loc_bonus, 100.0)
     else:
         eligibility_score = 0.0
 
@@ -130,16 +281,15 @@ def calculate_compatibility_score(student, internship):
         (project_score * 0.20) +
         (eligibility_score * 0.10)
     )
-
     total_score = round(raw_total, 1)
 
-    # Recommendation Reason
     if not is_eligible:
         recommendation_reason = f"Not eligible: {eligibility_reason}"
     elif total_score >= 80:
         recommendation_reason = f"Outstanding match ({total_score}%) with {len(matched_skills)}/{len(req_skills)} required technical skills and strong project background."
     elif total_score >= 60:
-        recommendation_reason = f"Good match ({total_score}%) with strong domain interest. Up-skilling in {', '.join(missing_skills[:2])} will make candidate ideal."
+        missing_txt = ", ".join(missing_skills[:2]) if missing_skills else "core tools"
+        recommendation_reason = f"Good match ({total_score}%) with strong domain alignment. Up-skilling in {missing_txt} will boost readiness."
     else:
         recommendation_reason = f"Moderate match ({total_score}%). Has foundational concepts but missing {len(missing_skills)} key required skills."
 
@@ -156,6 +306,7 @@ def calculate_compatibility_score(student, internship):
         "recommendation_reason": recommendation_reason
     }
 
+
 def rank_candidates_for_internship(candidates, internship):
     """
     Ranks candidate applicants for an internship:
@@ -170,6 +321,5 @@ def rank_candidates_for_internship(candidates, internship):
             "match": match_res
         })
 
-    # Sort: Eligible first, then descending by compatibility_score
     scored.sort(key=lambda x: (1 if x["match"]["is_eligible"] else 0, x["match"]["compatibility_score"]), reverse=True)
     return scored

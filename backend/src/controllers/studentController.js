@@ -3,7 +3,171 @@ const fs = require('fs');
 const FormData = require('form-data');
 const { User, StudentProfile, Internship, CompanyProfile, Application, LearningRoadmap, Notification } = require('../models');
 
-const AI_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:5001';
+const rawAiUrl = process.env.AI_SERVICE_URL || 'http://127.0.0.1:5001';
+const AI_URL = rawAiUrl.startsWith('http://') || rawAiUrl.startsWith('https://')
+  ? rawAiUrl.replace(/\/+$/, '')
+  : `https://${rawAiUrl.replace(/\/+$/, '')}`;
+
+const ensureList = (val) => {
+  if (Array.isArray(val)) return val.map(v => String(v).trim()).filter(Boolean);
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed.map(v => String(v).trim()).filter(Boolean);
+    } catch (_) {}
+    return val.split(',').map(v => v.trim()).filter(Boolean);
+  }
+  return [];
+};
+
+const DOMAIN_EXPANSIONS = {
+  ml: 'ml machine learning',
+  ai: 'ai artificial intelligence',
+  genai: 'genai generative ai artificial intelligence llm nlp',
+  nlp: 'nlp natural language processing ai',
+  fullstack: 'full stack frontend backend web systems enterprise',
+  'full stack': 'full stack frontend backend web systems enterprise',
+  web: 'web frontend backend full stack javascript react node',
+  cloud: 'cloud computing infrastructure aws google cloud azure devops',
+  devops: 'devops ci cd docker kubernetes linux cloud',
+  fintech: 'fintech financial payments banking',
+  data: 'data science analytics engineering sql pandas'
+};
+
+const SKILL_ALIASES = {
+  js: 'javascript',
+  ts: 'typescript',
+  reactjs: 'react',
+  nodejs: 'node.js',
+  node: 'node.js',
+  expressjs: 'express.js',
+  express: 'express.js',
+  nextjs: 'next.js',
+  postgres: 'postgresql',
+  sklearn: 'scikit-learn',
+  ml: 'machine learning',
+  ai: 'artificial intelligence',
+  gcp: 'google cloud',
+  dsa: 'data structures'
+};
+
+const expandTextTokens = (text) => {
+  const lower = String(text || '').toLowerCase();
+  let expanded = lower;
+  for (const [k, v] of Object.entries(DOMAIN_EXPANSIONS)) {
+    if (lower.includes(k)) expanded += ` ${v}`;
+  }
+  return Array.from(new Set((expanded.match(/[a-z0-9+#.]{2,}/g) || [])));
+};
+
+const similarityScore = (sourceText, targetText) => {
+  const srcTokens = expandTextTokens(sourceText);
+  const tgtSet = new Set(expandTextTokens(targetText));
+  if (!srcTokens.length || !tgtSet.size) return 0;
+
+  let hits = 0;
+  for (const st of srcTokens) {
+    if (tgtSet.has(st)) {
+      hits += 1;
+    } else if (st.length >= 4) {
+      // Prefix / near-match tolerance (handles minor typos like "larning" vs "learning")
+      const stem = st.slice(0, 3);
+      const suffix = st.slice(-3);
+      const approx = Array.from(tgtSet).some(tt => tt.length >= 4 && (tt.startsWith(stem) || tt.endsWith(suffix)));
+      if (approx) hits += 0.8;
+    }
+  }
+  const denom = Math.max(Math.min(srcTokens.length, tgtSet.size), 1);
+  return Math.min((hits / denom) * 100, 100);
+};
+
+function computeDynamicMatchFallback(profile, intern) {
+  const sSkills = new Set(ensureList(profile.skills).map(s => {
+    const clean = s.toLowerCase();
+    return SKILL_ALIASES[clean] || clean;
+  }));
+  const reqSkills = ensureList(intern.required_skills);
+  const matched = reqSkills.filter(r => {
+    const clean = r.toLowerCase();
+    return sSkills.has(SKILL_ALIASES[clean] || clean);
+  });
+  const missing = reqSkills.filter(r => !matched.includes(r));
+  const skillScore = reqSkills.length ? (matched.length / reqSkills.length) * 100 : 100;
+
+  // Interests & Preferred Domains (20%)
+  const interests = Array.from(new Set([
+    ...ensureList(profile.interests),
+    ...ensureList(profile.preferred_domains)
+  ]));
+  const internDomainText = `${intern.domain || ''} ${intern.title || ''} ${reqSkills.join(' ')} ${intern.description || ''}`;
+  let interestScore = 25;
+  if (interests.length > 0) {
+    const scores = interests.map(i => similarityScore(i, internDomainText)).sort((a, b) => b - a);
+    const best = scores[0] || 0;
+    const second = scores[1] !== undefined ? scores[1] : best;
+    const breadthBonus = Math.min(interests.length * 4, 16);
+    interestScore = Math.min(Math.max(20 + best * 0.55 + second * 0.15 + breadthBonus, 25), 100);
+  }
+
+  // Projects (20%)
+  const projects = ensureList(profile.projects);
+  const meaningfulProjects = projects.filter(p => !p.toLowerCase().includes('[one line description]') && !p.toLowerCase().includes('[project url'));
+  const effectiveProjects = meaningfulProjects.length ? meaningfulProjects : projects;
+  const internProjectText = `${intern.title || ''} ${intern.domain || ''} ${intern.description || ''} ${reqSkills.join(' ')}`;
+  let projectScore = 20;
+  if (projects.length > 0) {
+    const scores = effectiveProjects.map(p => similarityScore(p, internProjectText)).sort((a, b) => b - a);
+    const best = scores[0] || 0;
+    const second = scores[1] !== undefined ? scores[1] : best * 0.7;
+    const depthBonus = Math.min(effectiveProjects.length * 6, 18);
+    projectScore = Math.min(Math.max(18 + best * 0.55 + second * 0.15 + depthBonus, 25), 100);
+  }
+
+  // Eligibility (10%)
+  const cgpa = parseFloat(profile.cgpa || 0);
+  const minCgpa = parseFloat(intern.min_cgpa || 0);
+  const sem = parseInt(profile.semester || 5, 10);
+  const minSem = parseInt(intern.min_semester || 4, 10);
+  const eligibleBranches = ensureList(intern.eligible_branches);
+  const studentBranch = String(profile.branch || '').toLowerCase();
+  const branchOk = !eligibleBranches.length || !studentBranch || eligibleBranches.some(eb =>
+    eb.toLowerCase().includes(studentBranch) || studentBranch.includes(eb.toLowerCase()) || eb.toLowerCase() === 'all'
+  );
+
+  const isEligible = cgpa >= minCgpa && sem >= minSem && branchOk;
+  let eligibilityScore = 0;
+  let eligibilityReason = 'All mandatory eligibility criteria met.';
+  if (!isEligible) {
+    if (cgpa < minCgpa) eligibilityReason = `Candidate CGPA (${cgpa}) is below required minimum (${minCgpa}).`;
+    else if (!branchOk) eligibilityReason = `Branch (${profile.branch}) is not listed in eligible branches.`;
+    else eligibilityReason = `Candidate semester (${sem}) is lower than minimum (${minSem}).`;
+  } else {
+    const cgpaBonus = Math.min(Math.max((cgpa - minCgpa) * 15, 0), 20);
+    const semBonus = Math.min(Math.max((sem - minSem) * 2.5, 0), 7.5);
+    const prefLocs = ensureList(profile.preferred_locations).map(l => l.toLowerCase());
+    const loc = String(intern.location || '').toLowerCase();
+    const mode = String(intern.work_mode || '').toLowerCase();
+    const locBonus = prefLocs.some(l => loc.includes(l) || mode.includes(l) || mode === 'remote') ? 7.5 : (prefLocs.length ? 3 : 0);
+    eligibilityScore = Math.min(65 + cgpaBonus + semBonus + locBonus, 100);
+  }
+
+  const totalScore = Math.round(((skillScore * 0.5) + (interestScore * 0.2) + (projectScore * 0.2) + (eligibilityScore * 0.1)) * 10) / 10;
+
+  return {
+    is_eligible: isEligible,
+    eligibility_reason: eligibilityReason,
+    skill_score: Math.round(skillScore * 10) / 10,
+    interest_score: Math.round(interestScore * 10) / 10,
+    project_score: Math.round(projectScore * 10) / 10,
+    eligibility_score: Math.round(eligibilityScore * 10) / 10,
+    compatibility_score: totalScore,
+    matched_skills: matched,
+    missing_skills: missing,
+    recommendation_reason: !isEligible
+      ? `Not eligible: ${eligibilityReason}`
+      : `Match (${totalScore}%) across ${matched.length}/${reqSkills.length} required skills, domain interests, and projects.`
+  };
+}
 
 
 exports.getProfile = async (req, res) => {
@@ -153,43 +317,28 @@ exports.getRecommendations = async (req, res) => {
       include: [{ model: CompanyProfile }]
     });
 
-    const recommendations = [];
+    const profileJson = profile.toJSON();
+    let batchResultsMap = null;
 
-    for (const intern of internships) {
-      let matchResult;
-      try {
-        const resp = await axios.post(`${AI_URL}/api/matching/calculate`, {
-          student: profile.toJSON(),
-          internship: intern.toJSON()
-        }, { timeout: 5000 });
-        matchResult = resp.data.result;
-      } catch (e) {
-        // Fallback calculation in Node if AI service is restarting
-        const sSkills = new Set((profile.skills || []).map(s => s.toLowerCase()));
-        const reqSkills = intern.required_skills || [];
-        const matched = reqSkills.filter(r => sSkills.has(r.toLowerCase()));
-        const missing = reqSkills.filter(r => !sSkills.has(r.toLowerCase()));
-        const skillScore = reqSkills.length ? (matched.length / reqSkills.length) * 100 : 100;
-        const score = Math.round((skillScore * 0.5) + (80 * 0.2) + (75 * 0.2) + (90 * 0.1));
-        matchResult = {
-          is_eligible: profile.cgpa >= intern.min_cgpa,
-          eligibility_reason: profile.cgpa >= intern.min_cgpa ? 'Criteria met' : 'CGPA below requirement',
-          skill_score: Math.round(skillScore),
-          interest_score: 80,
-          project_score: 75,
-          eligibility_score: 90,
-          compatibility_score: score,
-          matched_skills: matched,
-          missing_skills: missing,
-          recommendation_reason: `Compatible match with ${matched.length}/${reqSkills.length} required skills.`
-        };
+    try {
+      const resp = await axios.post(`${AI_URL}/api/matching/recommend-all`, {
+        student: profileJson,
+        internships: internships.map(i => i.toJSON())
+      }, { timeout: 10000 });
+      if (resp.data?.results && Array.isArray(resp.data.results)) {
+        batchResultsMap = new Map(resp.data.results.map(item => [item.internship_id, item.result]));
       }
+    } catch (e) {
+      console.warn('AI batch recommendation call failed, using dynamic Node scorer:', e.message);
+    }
 
-      recommendations.push({
+    const recommendations = internships.map((intern) => {
+      const matchResult = batchResultsMap?.get(intern.id) || computeDynamicMatchFallback(profileJson, intern.toJSON());
+      return {
         internship: intern,
         match: matchResult
-      });
-    }
+      };
+    });
 
     // Sort descending by compatibility_score (eligible first)
     recommendations.sort((a, b) => {
@@ -231,17 +380,7 @@ exports.getInternshipDetails = async (req, res) => {
           }, { timeout: 5000 });
           matchResult = resp.data.result;
         } catch (e) {
-          matchResult = {
-            is_eligible: true,
-            compatibility_score: 82.5,
-            skill_score: 80,
-            interest_score: 85,
-            project_score: 80,
-            eligibility_score: 90,
-            matched_skills: internship.required_skills?.slice(0, 2) || [],
-            missing_skills: internship.required_skills?.slice(2) || [],
-            recommendation_reason: 'Strong candidate profile.'
-          };
+          matchResult = computeDynamicMatchFallback(profile.toJSON(), internship.toJSON());
         }
       }
     }
