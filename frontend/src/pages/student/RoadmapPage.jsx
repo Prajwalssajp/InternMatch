@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import {
   Compass, CheckSquare, Square, Sparkles, RefreshCw,
-  Layers, ArrowLeft, Target, CheckCircle2
+  ArrowLeft, CheckCircle2, Shuffle, Award
 } from 'lucide-react';
 
 export default function RoadmapPage() {
   const [roadmap, setRoadmap] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [regenerating, setRegenerating] = useState(false);
+  const [actionMode, setActionMode] = useState(null); // 'resync' | 'another' | null
   const [notice, setNotice] = useState('');
 
   const loadRoadmap = async () => {
@@ -36,18 +36,23 @@ export default function RoadmapPage() {
     }
   };
 
-  const regenerateRoadmap = async () => {
-    setRegenerating(true);
+  const handleRegenerate = async (mode = 'resync') => {
+    setActionMode(mode);
     setNotice('');
     try {
-      const res = await api.post('/student/roadmap/regenerate');
+      const res = await api.post('/student/roadmap/regenerate', { mode });
       setRoadmap(res.data.roadmap);
-      setNotice('Roadmap successfully re-constructed based on your latest uploaded resume skills!');
+      setNotice(
+        res.data.message ||
+          (mode === 'another'
+            ? 'Generated another personalized 4-week learning roadmap!'
+            : 'Roadmap synced and updated with your latest profile & resume skills!')
+      );
     } catch (e) {
       console.error(e);
-      alert('Failed to regenerate roadmap');
+      alert('Failed to update roadmap');
     } finally {
-      setRegenerating(false);
+      setActionMode(null);
     }
   };
 
@@ -63,12 +68,15 @@ export default function RoadmapPage() {
   const data = roadmap?.roadmap_data || {};
   const weeks = data.weeks || [];
   const missingSkills = roadmap?.missing_skills || [];
+  const progress = roadmap?.progress_percentage || 0;
+  const isAllCompleted = weeks.length > 0 && progress === 100;
+  const hasAnyCompleted = weeks.some(w => w.completed);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center space-x-1 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-xs font-bold mb-2">
             <Compass className="w-3.5 h-3.5" />
@@ -80,7 +88,7 @@ export default function RoadmapPage() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             to="/student/skill-gap"
             className="px-3 py-2 text-xs font-bold border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors flex items-center space-x-1"
@@ -88,21 +96,66 @@ export default function RoadmapPage() {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Skill Gap Analysis</span>
           </Link>
+
           <button
-            onClick={regenerateRoadmap}
-            disabled={regenerating}
-            className="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-colors"
+            onClick={() => handleRegenerate('another')}
+            disabled={actionMode !== null}
+            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-colors disabled:opacity-60"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
-            <span>{regenerating ? 'Regenerating...' : 'Re-Sync with Latest Resume'}</span>
+            <Shuffle className={`w-3.5 h-3.5 ${actionMode === 'another' ? 'animate-spin' : ''}`} />
+            <span>{actionMode === 'another' ? 'Generating...' : 'Get Another Roadmap'}</span>
+          </button>
+
+          <button
+            onClick={() => handleRegenerate('resync')}
+            disabled={actionMode !== null}
+            className="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-sm transition-colors disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${actionMode === 'resync' ? 'animate-spin' : ''}`} />
+            <span>
+              {actionMode === 'resync'
+                ? 'Updating...'
+                : 'Re-Sync with Latest Resume'}
+            </span>
           </button>
         </div>
       </div>
 
       {notice && (
-        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center space-x-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+        <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center space-x-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Celebratory Sync Banner when Roadmap Completed */}
+      {isAllCompleted && (
+        <div className="p-5 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-3xl text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start space-x-3">
+            <Award className="w-7 h-7 text-amber-300 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-extrabold">All 4 Weeks Completed! Ready to Update Your Profile</h3>
+              <p className="text-xs text-emerald-50 mt-0.5">
+                Click <strong>Re-Sync with Latest Resume</strong> to add {missingSkills.join(', ')} to your verified profile skills & advance to your next skill gaps, or get another roadmap track.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              onClick={() => handleRegenerate('resync')}
+              disabled={actionMode !== null}
+              className="px-3.5 py-2 bg-white text-emerald-800 hover:bg-emerald-50 rounded-xl text-xs font-extrabold transition-colors shadow-sm"
+            >
+              Sync Mastered Skills →
+            </button>
+            <button
+              onClick={() => handleRegenerate('another')}
+              disabled={actionMode !== null}
+              className="px-3.5 py-2 bg-emerald-800/60 hover:bg-emerald-800 text-white border border-white/25 rounded-xl text-xs font-bold transition-colors"
+            >
+              Get Another Roadmap
+            </button>
+          </div>
         </div>
       )}
 
@@ -142,12 +195,12 @@ export default function RoadmapPage() {
       <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
         <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-white">
           <span>Overall Roadmap Completion</span>
-          <span className="text-indigo-600 dark:text-indigo-400">{roadmap?.progress_percentage || 0}%</span>
+          <span className="text-indigo-600 dark:text-indigo-400">{progress}%</span>
         </div>
         <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
           <div
             className="bg-gradient-to-r from-indigo-600 to-teal-500 h-3 rounded-full transition-all duration-500"
-            style={{ width: `${roadmap?.progress_percentage || 0}%` }}
+            style={{ width: `${progress}%` }}
           ></div>
         </div>
       </div>

@@ -45,91 +45,90 @@ def analyze_skill_gap(student_skills, target_skills):
         "resources": resources
     }
 
-def generate_personalized_roadmap(missing_skills, domain="Software Engineering"):
+def generate_personalized_roadmap(missing_skills, domain="Software Engineering", track_number=1):
     """
-    Generates a realistic 4-week structured learning roadmap.
-    Week 1: Core Fundamentals
-    Week 2: Practical Exercises & Tooling
-    Week 3: Hands-on Portfolio Mini-Project
-    Week 4: Optimization, Testing & Resume Integration
+    Generates a realistic 4-week structured learning roadmap covering up to 4 target skills.
     """
-    skills_to_cover = missing_skills[:4] if missing_skills else ["Git", "SQL", "Docker"]
-    primary_skill = skills_to_cover[0] if skills_to_cover else "Full-Stack Development"
-    secondary_skill = skills_to_cover[1] if len(skills_to_cover) > 1 else "Database Integration"
+    skills_to_cover = [s for s in (missing_skills or []) if s] or ["Git", "SQL", "Docker", "System Design"]
+    s1 = skills_to_cover[0]
+    s2 = skills_to_cover[1] if len(skills_to_cover) > 1 else "REST APIs"
+    s3 = skills_to_cover[2] if len(skills_to_cover) > 2 else s1
+    s4 = skills_to_cover[3] if len(skills_to_cover) > 3 else s2
 
     roadmap = [
         {
             "week": 1,
-            "title": f"Week 1 – Foundations of {primary_skill}",
-            "description": f"Master core syntax, installation, environment setup, and fundamental concepts of {primary_skill}.",
+            "title": f"Week 1 – Foundations of {s1}",
+            "description": f"Master core syntax, installation, environment setup, and fundamental concepts of {s1}.",
             "topics": [
-                f"Introduction to {primary_skill} architecture and standards",
+                f"Introduction to {s1} architecture and standards",
                 "Hands-on syntax drills and basic problem solving",
                 "Setting up development environment and version control"
             ],
-            "resources": [CURATED_RESOURCES.get(primary_skill, {
-                "title": f"Official {primary_skill} Guide",
-                "url": "https://devdocs.io/",
+            "resources": [CURATED_RESOURCES.get(s1, {
+                "title": f"Official {s1} Guide",
+                "url": f"https://devdocs.io/#q={s1.lower()}",
                 "platform": "DevDocs"
             })],
-            "milestone": f"Complete 5 basic practical exercises using {primary_skill}.",
+            "milestone": f"Complete 5 basic practical exercises using {s1}.",
             "completed": False
         },
         {
             "week": 2,
-            "title": f"Week 2 – Deep Dive & {secondary_skill} Integration",
-            "description": f"Advance into intermediate concepts, API patterns, and integrating {secondary_skill}.",
+            "title": f"Week 2 – Deep Dive & {s2} Integration",
+            "description": f"Advance into intermediate concepts, API patterns, and integrating {s2} alongside {s1}.",
             "topics": [
-                f"Data handling and querying with {secondary_skill}",
+                f"Core workflows and best practices with {s2}",
                 "Error handling, debugging, and edge cases",
                 "Building reusable modules and unit tests"
             ],
-            "resources": [CURATED_RESOURCES.get(secondary_skill, {
-                "title": f"Learning {secondary_skill}",
-                "url": "https://www.w3schools.com/",
-                "platform": "W3Schools"
+            "resources": [CURATED_RESOURCES.get(s2, {
+                "title": f"Learning {s2}",
+                "url": f"https://devdocs.io/#q={s2.lower()}",
+                "platform": "DevDocs"
             })],
-            "milestone": f"Build a working module combining {primary_skill} and {secondary_skill}.",
+            "milestone": f"Build a working module combining {s1} and {s2}.",
             "completed": False
         },
         {
             "week": 3,
-            "title": "Week 3 – Hands-on Mini Project Development",
-            "description": "Construct a full-fledged mini project solving a real-world Information Science domain problem.",
+            "title": f"Week 3 – Applied {s3} & Portfolio Mini-Project",
+            "description": f"Construct a real-world engineering mini project incorporating {s3} and {s4} with production-grade structure.",
             "topics": [
-                "System architecture planning and component breakdown",
-                "Implementation of business logic and database persistence",
+                f"Integrating {s3} architecture and component breakdown",
+                f"Connecting data persistence, deployment, or automation with {s4}",
                 "Documentation and README creation on GitHub"
             ],
-            "resources": [{
+            "resources": [CURATED_RESOURCES.get(s3, {
                 "title": "GitHub Skills - Building Portfolio Projects",
                 "url": "https://skills.github.com/",
                 "platform": "GitHub"
-            }],
-            "milestone": "Push completed open-source mini-project repository to GitHub.",
+            })],
+            "milestone": f"Push completed {s3} + {s4} mini-project repository to GitHub.",
             "completed": False
         },
         {
             "week": 4,
-            "title": "Week 4 – Optimization, Interview Prep & Resume Polish",
-            "description": "Prepare for internship technical interviews and align resume keywords with company job descriptions.",
+            "title": f"Week 4 – {s4} Mastery, Interview Prep & Resume Sync",
+            "description": f"Refine production skills in {s4}, solve mock interview challenges, and sync newly acquired skills into InternMatch AI.",
             "topics": [
-                "Time and space complexity optimization and code review",
+                f"Performance tuning and real-world scenarios in {s4}",
                 "Mock technical interview questions on newly learned skills",
-                "Adding project and verified skills to InternMatch AI profile"
+                "Updating skills inventory and re-evaluating internship matches"
             ],
-            "resources": [{
+            "resources": [CURATED_RESOURCES.get(s4, {
                 "title": "NeetCode System Design & Algorithms Roadmap",
                 "url": "https://neetcode.io/roadmap",
                 "platform": "NeetCode"
-            }],
-            "milestone": "Update InternMatch AI profile, re-analyze resume, and apply to target internships.",
+            })],
+            "milestone": "Mark tasks complete and click Re-Sync to update your profile & compatibility scores.",
             "completed": False
         }
     ]
 
     return {
         "domain": domain,
-        "missing_skills": missing_skills,
+        "track_number": track_number,
+        "missing_skills": skills_to_cover[:4],
         "weeks": roadmap
     }

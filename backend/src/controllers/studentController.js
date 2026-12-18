@@ -482,73 +482,116 @@ exports.getApplications = async (req, res) => {
   }
 };
 
-const generateRoadmapForStudent = async (profile) => {
+const SPECIALIZATION_TRACKS = [
+  { name: 'Cloud Native & DevOps', skills: ['Kubernetes', 'Docker', 'AWS', 'CI/CD'] },
+  { name: 'Applied AI & GenAI Engineering', skills: ['PyTorch', 'NLP', 'Deep Learning', 'Scikit-learn'] },
+  { name: 'High-Scale Backend Systems', skills: ['Go', 'Redis', 'PostgreSQL', 'Spring Boot'] },
+  { name: 'Modern Full-Stack Architecture', skills: ['TypeScript', 'Next.js', 'Tailwind CSS', 'REST APIs'] },
+  { name: 'Security & Systems Engineering', skills: ['Cybersecurity', 'Linux', 'Computer Networks', 'C++'] }
+];
+
+const generateRoadmapForStudent = async (profile, options = {}) => {
+  const { trackIndex = 0, excludeSkills = [] } = options;
   const allInternships = await Internship.findAll({
-    where: { status: 'OPEN' },
-    limit: 15
+    where: { status: 'OPEN' }
   });
 
-  const sSkills = (profile.skills || []).map(s => s.trim());
+  const sSkills = ensureList(profile.skills);
   const sSkillsSet = new Set(sSkills.map(s => s.toLowerCase()));
+  const excludeSet = new Set((excludeSkills || []).map(s => String(s).trim().toLowerCase()));
 
-  // Aggregate in-demand skills matching open roles
-  const marketReqs = [];
-  const seen = new Set();
+  // Rank in-demand skills across all open corporate roles by frequency
+  const freq = new Map();
+  const displayNames = new Map();
   allInternships.forEach(i => {
-    (i.required_skills || []).forEach(s => {
-      const clean = s.trim();
-      if (!seen.has(clean.toLowerCase())) {
-        seen.add(clean.toLowerCase());
-        marketReqs.push(clean);
-      }
+    ensureList(i.required_skills).forEach(clean => {
+      const low = clean.toLowerCase();
+      freq.set(low, (freq.get(low) || 0) + 1);
+      if (!displayNames.has(low)) displayNames.set(low, clean);
     });
   });
 
-  // Calculate missing skills based on the student's actual resume
-  const missing = marketReqs.filter(s => !sSkillsSet.has(s.toLowerCase()));
-  const missingTop = missing.slice(0, 4);
+  const sortedMarketSkills = Array.from(freq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([low]) => displayNames.get(low));
 
-  const domain = profile.branch || 'Information Science and Engineering';
+  const allMissing = sortedMarketSkills.filter(s => !sSkillsSet.has(s.toLowerCase()));
+
+  let selectedSkills = [];
+  let domainLabel = profile.branch || 'Information Science and Engineering';
+
+  if (trackIndex > 0) {
+    // Pick next batch of missing skills excluding the current roadmap skills
+    const unexcluded = allMissing.filter(s => !excludeSet.has(s.toLowerCase()));
+    const rotatedPool = unexcluded.length >= 2 ? unexcluded : allMissing;
+    if (rotatedPool.length >= 2) {
+      const start = ((trackIndex - 1) * 4) % rotatedPool.length;
+      for (let idx = 0; idx < Math.min(4, rotatedPool.length); idx++) {
+        selectedSkills.push(rotatedPool[(start + idx) % rotatedPool.length]);
+      }
+      domainLabel = `Alternate Skill Track #${trackIndex + 1}`;
+    } else {
+      const track = SPECIALIZATION_TRACKS[(trackIndex - 1) % SPECIALIZATION_TRACKS.length];
+      selectedSkills = track.skills.filter(s => !sSkillsSet.has(s.toLowerCase()));
+      if (!selectedSkills.length) selectedSkills = track.skills;
+      domainLabel = track.name;
+    }
+  } else {
+    selectedSkills = allMissing.slice(0, 4);
+    if (!selectedSkills.length) {
+      const track = SPECIALIZATION_TRACKS[0];
+      selectedSkills = track.skills;
+      domainLabel = `${track.name} (Advanced Mastery)`;
+    }
+  }
+
   let generated;
   try {
     const resp = await axios.post(`${AI_URL}/api/roadmap/generate`, {
-      missing_skills: missingTop.length ? missingTop : ['Cloud Systems', 'System Design'],
-      domain
+      missing_skills: selectedSkills,
+      domain: domainLabel,
+      track_number: trackIndex + 1
     }, { timeout: 4000 });
     generated = resp.data.roadmap;
+    generated.track_index = trackIndex;
+    generated.domain = domainLabel;
   } catch (e) {
-    const skill1 = missingTop[0] || 'Cloud Architecture';
-    const skill2 = missingTop[1] || 'System Design';
+    const s1 = selectedSkills[0] || 'Cloud Architecture';
+    const s2 = selectedSkills[1] || 'System Design';
+    const s3 = selectedSkills[2] || s1;
+    const s4 = selectedSkills[3] || s2;
     generated = {
-      domain,
-      missing_skills: missingTop,
+      domain: domainLabel,
+      track_index: trackIndex,
+      track_number: trackIndex + 1,
+      missing_skills: selectedSkills,
       weeks: [
         {
           week: 1,
-          title: `Week 1 – Foundations of ${skill1}`,
-          description: `Master core principles, syntax, installation, and environment setup for ${skill1}.`,
-          milestone: `Complete 5 practical exercises and environment setup for ${skill1}.`,
+          title: `Week 1 – Foundations of ${s1}`,
+          description: `Master core principles, syntax, installation, and environment setup for ${s1}.`,
+          milestone: `Complete 5 practical exercises and environment setup for ${s1}.`,
           completed: false
         },
         {
           week: 2,
-          title: `Week 2 – Deep Dive & ${skill2} Integration`,
-          description: `Build modular components and interface ${skill1} with ${skill2}.`,
-          milestone: `Construct a working module integrating ${skill1} and ${skill2}.`,
+          title: `Week 2 – Deep Dive & ${s2} Integration`,
+          description: `Build modular components and interface ${s1} with ${s2}.`,
+          milestone: `Construct a working module integrating ${s1} and ${s2}.`,
           completed: false
         },
         {
           week: 3,
-          title: 'Week 3 – Practical Portfolio Mini-Project',
-          description: `Develop an open-source GitHub mini project solving a real-world enterprise problem using ${missingTop.join(', ') || 'modern stacks'}.`,
-          milestone: 'Push working code with README documentation to GitHub repository.',
+          title: `Week 3 – Applied ${s3} & Portfolio Mini-Project`,
+          description: `Develop an open-source GitHub mini project using ${s3} and ${s4} solving a real-world enterprise problem.`,
+          milestone: `Push working ${s3} + ${s4} project with README to GitHub.`,
           completed: false
         },
         {
           week: 4,
-          title: 'Week 4 – Interview Preparation & Profile Re-Sync',
-          description: 'Review technical interview questions on newly learned skills and update resume credentials.',
-          milestone: 'Re-analyze resume, achieve 90%+ match score, and apply to target internships.',
+          title: `Week 4 – ${s4} Mastery, Interview Prep & Resume Sync`,
+          description: `Review technical interview questions on ${selectedSkills.join(', ')} and sync updated credentials.`,
+          milestone: 'Mark completed and click Re-Sync to upgrade your profile & match scores.',
           completed: false
         }
       ]
@@ -557,7 +600,7 @@ const generateRoadmapForStudent = async (profile) => {
 
   const roadmap = await LearningRoadmap.create({
     student_id: profile.id,
-    missing_skills: missingTop,
+    missing_skills: selectedSkills,
     roadmap_data: generated,
     progress_percentage: 0
   });
@@ -754,10 +797,71 @@ exports.regenerateRoadmap = async (req, res) => {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
-    await LearningRoadmap.destroy({ where: { student_id: profile.id } });
-    const roadmap = await generateRoadmapForStudent(profile);
+    const { mode = 'resync' } = req.body || {};
+    const existing = await LearningRoadmap.findOne({ where: { student_id: profile.id } });
 
-    return res.json({ success: true, message: 'Roadmap regenerated according to latest resume skills', roadmap });
+    const masteredSkillsAdded = [];
+    let currentTrackIndex = existing?.roadmap_data?.track_index || 0;
+    const prevMissing = ensureList(existing?.missing_skills);
+
+    // Promote completed roadmap skills to student profile on Re-Sync
+    if (mode === 'resync' && existing) {
+      const weeks = existing.roadmap_data?.weeks || [];
+      const currentSkills = ensureList(profile.skills);
+      const currentSet = new Set(currentSkills.map(s => s.toLowerCase()));
+
+      if (existing.progress_percentage === 100) {
+        for (const sk of prevMissing) {
+          if (!currentSet.has(sk.toLowerCase())) {
+            currentSkills.push(sk);
+            currentSet.add(sk.toLowerCase());
+            masteredSkillsAdded.push(sk);
+          }
+        }
+      } else {
+        // Graduate skills corresponding to individually checked weeks (Week 1->skill[0], Week 2->skill[1], Week 3->skill[2], Week 4->skill[3])
+        weeks.forEach((w, idx) => {
+          if (w.completed && prevMissing[idx]) {
+            const sk = prevMissing[idx];
+            if (!currentSet.has(sk.toLowerCase())) {
+              currentSkills.push(sk);
+              currentSet.add(sk.toLowerCase());
+              masteredSkillsAdded.push(sk);
+            }
+          }
+        });
+      }
+
+      if (masteredSkillsAdded.length > 0) {
+        await profile.update({
+          skills: currentSkills,
+          profile_completion_percentage: 100
+        });
+      }
+    }
+
+    const nextTrackIndex = mode === 'another' ? currentTrackIndex + 1 : 0;
+    await LearningRoadmap.destroy({ where: { student_id: profile.id } });
+
+    const roadmap = await generateRoadmapForStudent(profile, {
+      trackIndex: nextTrackIndex,
+      excludeSkills: mode === 'another' ? prevMissing : []
+    });
+
+    const message =
+      mode === 'another'
+        ? `Generated a fresh alternate 4-week roadmap (${roadmap.roadmap_data?.domain || 'Next Track'})!`
+        : masteredSkillsAdded.length > 0
+          ? `Profile updated! Added completed roadmap skills (${masteredSkillsAdded.join(', ')}) and generated your next skill roadmap.`
+          : 'Roadmap synced and updated according to your latest resume & profile skills!';
+
+    return res.json({
+      success: true,
+      mode,
+      masteredSkillsAdded,
+      message,
+      roadmap
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
