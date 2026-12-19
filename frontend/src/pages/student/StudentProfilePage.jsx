@@ -280,7 +280,9 @@ export default function StudentProfilePage() {
             <span>Preferred Internship Locations</span>
           </label>
           <div className="flex flex-wrap gap-2">
-            {(profile.preferred_locations || []).map((loc) => (
+            {(profile.preferred_locations || []).length === 0 ? (
+              <span className="text-xs text-slate-400 dark:text-slate-500 italic">No preferred locations added yet.</span>
+            ) : (profile.preferred_locations || []).map((loc) => (
               <span
                 key={loc}
                 className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
@@ -328,7 +330,9 @@ export default function StudentProfilePage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {(profile.interests || []).map((interest) => (
+          {(profile.interests || []).length === 0 ? (
+            <span className="text-xs text-slate-400 dark:text-slate-500 italic">No interests selected yet — upload your resume in Resume Analyzer or add interests below.</span>
+          ) : (profile.interests || []).map((interest) => (
             <span
               key={interest}
               className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800"
@@ -394,7 +398,9 @@ export default function StudentProfilePage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {(profile.skills || []).map((skill) => (
+          {(profile.skills || []).length === 0 ? (
+            <span className="text-xs text-slate-400 dark:text-slate-500 italic">No skills added yet — upload your PDF resume in Resume Analyzer to extract your skills automatically.</span>
+          ) : (profile.skills || []).map((skill) => (
             <span
               key={skill}
               className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
@@ -439,7 +445,11 @@ export default function StudentProfilePage() {
         </h2>
 
         <div className="space-y-2">
-          {(profile.projects || []).map((p, index) => (
+          {(profile.projects || []).length === 0 ? (
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400 dark:text-slate-500 italic">
+              No projects listed yet — upload your resume in Resume Analyzer or add projects below.
+            </div>
+          ) : (profile.projects || []).map((p, index) => (
             <div key={index} className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs">
               <span className="text-slate-800 dark:text-slate-200 font-medium">{p}</span>
               <button

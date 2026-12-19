@@ -19,6 +19,7 @@ export default function StudentDashboard() {
   const [resumeRequired, setResumeRequired] = useState(false);
   const [applications, setApplications] = useState([]);
   const [roadmap, setRoadmap] = useState(null);
+  const [roadmapRequired, setRoadmapRequired] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export default function StudentDashboard() {
         setResumeRequired(Boolean(recRes.data.resumeRequired));
         setRecommendations(recRes.data.recommendations?.slice(0, 4) || []);
         setApplications(appRes.data.applications || []);
+        setRoadmapRequired(Boolean(roadRes.data.resumeRequired));
         setRoadmap(roadRes.data.roadmap);
       } catch (err) {
         console.error('Dashboard load error:', err);
@@ -100,8 +102,10 @@ export default function StudentDashboard() {
           <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 flex items-center space-x-4 shrink-0">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-slate-300 font-bold">Profile Strength</div>
-              <div className="text-2xl font-black text-white mt-0.5">{profile?.profile_completion_percentage || 85}%</div>
-              <div className="text-[10px] text-teal-300 font-medium mt-0.5">Verified Academic Record</div>
+              <div className="text-2xl font-black text-white mt-0.5">{profile?.profile_completion_percentage ?? 25}%</div>
+              <div className="text-[10px] text-teal-300 font-medium mt-0.5">
+                {profile?.resume_url ? 'Verified Academic & Resume Record' : 'Upload Resume to Reach 100%'}
+              </div>
             </div>
             <div className="w-12 h-12 rounded-full border-4 border-teal-400 border-t-transparent flex items-center justify-center font-bold text-xs">
               ✓
@@ -147,8 +151,12 @@ export default function StudentDashboard() {
             <Compass className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-2xl font-black text-slate-900">{roadmap?.progress_percentage || 25}%</div>
-            <div className="text-xs font-semibold text-slate-500">Roadmap Progress</div>
+            <div className="text-2xl font-black text-slate-900">
+              {roadmapRequired || !profile?.resume_url ? 0 : (roadmap?.progress_percentage ?? 0)}%
+            </div>
+            <div className="text-xs font-semibold text-slate-500">
+              {roadmapRequired || !profile?.resume_url ? 'Roadmap Locked (Upload Resume)' : 'Roadmap Progress'}
+            </div>
           </div>
         </div>
       </div>

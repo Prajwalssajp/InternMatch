@@ -77,6 +77,52 @@ export default function SkillGapPage() {
     );
   }
 
+  if (data?.resumeRequired) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept="application/pdf"
+          onChange={handleQuickResumeUpload}
+          className="hidden"
+        />
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-indigo-300 dark:border-indigo-800 p-10 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+            <UploadCloud className="w-8 h-8" />
+          </div>
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Skill Gap Analysis Locked</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            Upload Your Resume to Unlock Skill Gap Analysis
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-lg mx-auto">
+            Skill Gap Analysis compares the actual skills extracted from your PDF resume against live corporate requirements. Upload your resume first to view matched skills, missing competencies, and curated learning resources.
+          </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingResume}
+              className="inline-flex items-center space-x-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition-all"
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>{uploadingResume ? 'Analyzing Resume...' : 'Upload PDF Resume Now'}</span>
+            </button>
+            <Link
+              to="/student/resume-analyzer"
+              className="inline-flex items-center space-x-2 px-5 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl transition-all"
+            >
+              <span>Go to Resume Analyzer</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const gap = data?.gap;
   const resumeInfo = data?.resume_info;
   const targetInfo = data?.target_info;

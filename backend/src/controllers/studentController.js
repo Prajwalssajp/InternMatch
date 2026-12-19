@@ -155,10 +155,26 @@ function computeDynamicMatchFallback(profile, intern) {
 }
 
 
+function computeProfileCompletion(profileData) {
+  let pct = 0;
+  if (profileData.degree && profileData.branch && profileData.cgpa) pct += 25;
+  const hasResume = Boolean(profileData.resume_url && String(profileData.resume_url).trim().length > 0);
+  if (hasResume) pct += 35;
+  if (ensureList(profileData.skills).length > 0) pct += 15;
+  if (ensureList(profileData.interests).length > 0 || ensureList(profileData.preferred_domains).length > 0) pct += 15;
+  if (ensureList(profileData.projects).length > 0) pct += 10;
+  return Math.min(pct, 100);
+}
+
 exports.getProfile = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
-    return res.json({ success: true, profile });
+    if (!profile) return res.status(404).json({ error: 'Profile not found' });
+
+    const profileJson = profile.toJSON();
+    profileJson.profile_completion_percentage = computeProfileCompletion(profileJson);
+
+    return res.json({ success: true, profile: profileJson });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
@@ -171,7 +187,7 @@ exports.updateProfile = async (req, res) => {
 
     const { college, degree, branch, semester, cgpa, skills, interests, projects, preferred_domains, preferred_locations } = req.body;
 
-    await profile.update({
+    const merged = {
       college: college !== undefined ? college : profile.college,
       degree: degree !== undefined ? degree : profile.degree,
       branch: branch !== undefined ? branch : profile.branch,
@@ -182,8 +198,11 @@ exports.updateProfile = async (req, res) => {
       projects: projects !== undefined ? projects : profile.projects,
       preferred_domains: preferred_domains !== undefined ? preferred_domains : profile.preferred_domains,
       preferred_locations: preferred_locations !== undefined ? preferred_locations : profile.preferred_locations,
-      profile_completion_percentage: 100
-    });
+      resume_url: profile.resume_url
+    };
+    merged.profile_completion_percentage = computeProfileCompletion(merged);
+
+    await profile.update(merged);
 
     return res.json({ success: true, profile });
   } catch (error) {
@@ -601,6 +620,19 @@ exports.getSkillGap = async (req, res) => {
     });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
+    const hasUploadedResume = Boolean(profile.resume_url && profile.resume_url.trim().length > 0);
+    if (!hasUploadedResume) {
+      return res.json({
+        success: true,
+        resumeRequired: true,
+        resume_info: {
+          has_resume: false,
+          candidate_name: profile.User?.name || 'Student Candidate'
+        },
+        message: 'Please upload your PDF resume in the Resume Analyzer to unlock Skill Gap Analysis.'
+      });
+    }
+
     // Fetch all open internships
     const allInternships = await Internship.findAll({
       where: { status: 'OPEN' },
@@ -765,13 +797,23 @@ exports.getRoadmap = async (req, res) => {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
+    const hasUploadedResume = Boolean(profile.resume_url && profile.resume_url.trim().length > 0);
+    if (!hasUploadedResume) {
+      return res.json({
+        success: true,
+        resumeRequired: true,
+        roadmap: null,
+        message: 'Please upload your PDF resume to generate a personalized 4-week learning roadmap.'
+      });
+    }
+
     let roadmap = await LearningRoadmap.findOne({ where: { student_id: profile.id } });
 
     if (!roadmap) {
       roadmap = await generateRoadmapForStudent(profile);
     }
 
-    return res.json({ success: true, roadmap });
+    return res.json({ success: true, resumeRequired: false, roadmap });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
@@ -781,6 +823,14 @@ exports.regenerateRoadmap = async (req, res) => {
   try {
     const profile = await StudentProfile.findOne({ where: { user_id: req.user.id } });
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
+
+    const hasUploadedResume = Boolean(profile.resume_url && profile.resume_url.trim().length > 0);
+    if (!hasUploadedResume) {
+      return res.status(400).json({
+        error: 'Please upload your PDF resume first to generate a personalized roadmap.',
+        resumeRequired: true
+      });
+    }
 
     const { mode = 'resync' } = req.body || {};
     const existing = await LearningRoadmap.findOne({ where: { student_id: profile.id } });

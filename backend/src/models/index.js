@@ -23,10 +23,10 @@ const StudentProfile = sequelize.define('StudentProfile', {
   interests: { type: DataTypes.JSON, defaultValue: [] },
   projects: { type: DataTypes.JSON, defaultValue: [] },
   preferred_domains: { type: DataTypes.JSON, defaultValue: [] },
-  preferred_locations: { type: DataTypes.JSON, defaultValue: ['Bangalore'] },
+  preferred_locations: { type: DataTypes.JSON, defaultValue: [] },
   resume_url: { type: DataTypes.STRING, defaultValue: '' },
   resume_parsed_data: { type: DataTypes.JSON, defaultValue: {} },
-  profile_completion_percentage: { type: DataTypes.INTEGER, defaultValue: 85 }
+  profile_completion_percentage: { type: DataTypes.INTEGER, defaultValue: 25 }
 }, { timestamps: true });
 
 // 3. CompanyProfile

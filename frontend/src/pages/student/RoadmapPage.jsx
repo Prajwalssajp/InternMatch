@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import {
-  Compass, CheckSquare, Square, Sparkles, RefreshCw,
-  ArrowLeft, CheckCircle2, Shuffle, Award
+  Compass, CheckSquare, Square, RefreshCw,
+  ArrowLeft, CheckCircle2, Shuffle, Award, FileUp, ArrowRight, Sparkles
 } from 'lucide-react';
 
 export default function RoadmapPage() {
   const [roadmap, setRoadmap] = useState(null);
+  const [resumeRequired, setResumeRequired] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionMode, setActionMode] = useState(null); // 'resync' | 'another' | null
   const [notice, setNotice] = useState('');
@@ -15,6 +16,7 @@ export default function RoadmapPage() {
   const loadRoadmap = async () => {
     try {
       const res = await api.get('/student/roadmap');
+      setResumeRequired(Boolean(res.data.resumeRequired));
       setRoadmap(res.data.roadmap);
     } catch (e) {
       console.error(e);
@@ -61,6 +63,38 @@ export default function RoadmapPage() {
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
         <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
         <p className="text-xs text-slate-500 dark:text-slate-400">Crafting personalized 4-week learning roadmap from your resume...</p>
+      </div>
+    );
+  }
+
+  if (resumeRequired || !roadmap) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-teal-300 dark:border-teal-800 p-10 text-center space-y-4 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-teal-50 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto">
+            <Compass className="w-8 h-8" />
+          </div>
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Resume Upload Required</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            Upload Your Resume to Generate a Learning Roadmap
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-lg mx-auto">
+            Your 4-week Personalized Learning Roadmap is generated directly from the missing skills found in your uploaded PDF resume. Please upload your resume first to unlock your tailored learning path.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/student/resume-analyzer"
+              className="inline-flex items-center space-x-2 px-6 py-3 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-md transition-all"
+            >
+              <FileUp className="w-4 h-4" />
+              <span>Upload PDF Resume</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }

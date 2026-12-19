@@ -37,9 +37,13 @@ exports.registerStudent = async (req, res) => {
       branch: branch || 'Information Science and Engineering',
       semester: parseInt(semester) || 5,
       cgpa: parseFloat(cgpa) || 8.0,
-      skills: ['Python', 'SQL', 'Git'],
-      interests: ['Web Development', 'Machine Learning'],
-      projects: ['Personal Portfolio Web Application']
+      skills: [],
+      interests: [],
+      projects: [],
+      preferred_domains: [],
+      preferred_locations: [],
+      resume_url: '',
+      profile_completion_percentage: 25
     });
 
     await Notification.create({
