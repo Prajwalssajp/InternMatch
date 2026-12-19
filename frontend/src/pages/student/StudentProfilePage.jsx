@@ -127,8 +127,6 @@ export default function StudentProfilePage() {
   if (loading) return <div className="text-center py-20 text-xs text-slate-500">Loading student profile...</div>;
 
   const cgpaVal = parseFloat(profile?.cgpa || 0);
-  const semVal = parseInt(profile?.semester || 0, 10);
-  const hasBranch = Boolean(profile?.branch && profile.branch.trim().length > 0);
   const eligibilityChecks = [
     {
       label: 'Standard CGPA Cutoff (>= 7.0)',
@@ -136,19 +134,19 @@ export default function StudentProfilePage() {
       detail: `Current CGPA: ${cgpaVal || 'Not set'}`
     },
     {
+      label: 'Mid-Tier Corporate Cutoff (>= 7.5 CGPA)',
+      passed: cgpaVal >= 7.5,
+      detail: cgpaVal >= 7.5 ? 'Meets Infosys, Razorpay & Zerodha cutoffs' : 'Requires CGPA >= 7.5 for mid-tier roles'
+    },
+    {
       label: 'Premium Product Tier (>= 8.0 CGPA)',
       passed: cgpaVal >= 8.0,
-      detail: cgpaVal >= 8.0 ? 'Qualifies for top product & cloud roles' : 'Eligible for core IT & enterprise roles'
+      detail: cgpaVal >= 8.0 ? 'Qualifies for Google Cloud & Microsoft roles' : 'Requires CGPA >= 8.0 for top product roles'
     },
     {
-      label: 'Minimum Academic Semester (>= 4th Sem)',
-      passed: semVal >= 4,
-      detail: `Current Semester: ${semVal || 'Not set'}`
-    },
-    {
-      label: 'Verified Engineering Branch',
-      passed: hasBranch,
-      detail: profile?.branch || 'Branch not specified'
+      label: 'Honor Roll Tier (>= 8.5 CGPA)',
+      passed: cgpaVal >= 8.5,
+      detail: cgpaVal >= 8.5 ? 'Meets all internship CGPA thresholds' : 'Update CGPA as semester results release'
     }
   ];
 
@@ -245,11 +243,11 @@ export default function StudentProfilePage() {
             <span>Eligibility Criteria & Location Preferences (10% AI Matching Factor)</span>
           </h2>
           <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-            cgpaVal >= 7.0 && semVal >= 4 && hasBranch
+            cgpaVal >= 7.0
               ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
               : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
           }`}>
-            {cgpaVal >= 7.0 && semVal >= 4 && hasBranch ? 'Eligible for Campus Internships' : 'Update Academic Details'}
+            {cgpaVal >= 7.0 ? 'CGPA Eligible for Campus Internships' : 'Update CGPA in Academic Details'}
           </span>
         </div>
 

@@ -130,46 +130,9 @@ def normalize_skill(skill):
     return SKILL_ALIASES.get(clean, clean)
 
 
-COMPUTING_BRANCH_TOKENS = (
-    "information science", "ise", "is&e",
-    "information technology", "dept of it",
-    "computer science", "cse", "cs&e", "computer engineering",
-    "software engineering", "artificial intelligence", "ai & ml", "aiml",
-    "data science", "ai & ds", "aids"
-)
-
-BRANCH_ABBR_MAP = {
-    "ise": "information science and engineering",
-    "is&e": "information science and engineering",
-    "it": "information technology",
-    "cse": "computer science and engineering",
-    "cs&e": "computer science and engineering",
-    "cs": "computer science",
-    "aiml": "artificial intelligence and machine learning",
-    "ece": "electronics and communication engineering",
-    "eee": "electrical and electronics engineering",
-    "mech": "mechanical engineering",
-}
-
-
-def canonicalize_branch(branch_text):
-    raw = str(branch_text or "").strip().lower()
-    return BRANCH_ABBR_MAP.get(raw, raw)
-
-
-def is_computing_branch(branch_text):
-    b = canonicalize_branch(branch_text)
-    if b in ("it", "cs", "ai"):
-        return True
-    return any(tok in b for tok in COMPUTING_BRANCH_TOKENS)
-
-
 def check_mandatory_eligibility(student, internship):
     """
-    Checks mandatory eligibility requirements:
-    - Minimum CGPA
-    - Eligible branch (supports abbreviations like ISE, CSE, IT, AI&ML)
-    - Minimum Semester
+    Checks mandatory eligibility requirement based strictly on minimum CGPA.
     Returns (is_eligible, reason)
     """
     student_cgpa = float(student.get("cgpa") or 0.0)
@@ -177,28 +140,7 @@ def check_mandatory_eligibility(student, internship):
     if student_cgpa < min_cgpa:
         return False, f"Candidate CGPA ({student_cgpa}) is below required minimum ({min_cgpa})."
 
-    eligible_branches = ensure_list(internship.get("eligible_branches", []))
-    student_branch_raw = str(student.get("branch") or "").strip()
-    student_branch = canonicalize_branch(student_branch_raw)
-
-    if eligible_branches and student_branch:
-        student_is_computing = is_computing_branch(student_branch)
-        branch_matched = any(
-            canonicalize_branch(eb) in student_branch
-            or student_branch in canonicalize_branch(eb)
-            or canonicalize_branch(eb) == "all"
-            or (student_is_computing and is_computing_branch(eb))
-            for eb in eligible_branches
-        )
-        if not branch_matched:
-            return False, f"Branch ({student_branch_raw}) is not listed in eligible branches ({', '.join(eligible_branches)})."
-
-    student_sem = int(student.get("semester") or 5)
-    min_sem = int(internship.get("min_semester") or 4)
-    if student_sem < min_sem:
-        return False, f"Candidate semester ({student_sem}) is lower than minimum ({min_sem})."
-
-    return True, "All mandatory eligibility criteria met."
+    return True, f"CGPA eligibility met ({student_cgpa} >= {min_cgpa})."
 
 
 def calculate_compatibility_score(student, internship):
@@ -291,25 +233,12 @@ def calculate_compatibility_score(student, internship):
         depth_bonus = min(len(effective_projects) * 6.0, 18.0)
         project_score = min(max(18.0 + (best_proj * 0.55) + (second_proj * 0.15) + depth_bonus, 25.0), 100.0)
 
-    # 4. Eligibility Score (10%)
+    # 4. Eligibility Score (10%) - Strictly based on CGPA
     if is_eligible:
-        student_cgpa = float(student.get("cgpa") or 8.0)
-        min_cgpa = float(internship.get("min_cgpa") or 7.0)
-        cgpa_bonus = min(max((student_cgpa - min_cgpa) * 15.0, 0.0), 12.0)
-
-        student_sem = int(student.get("semester") or 5)
-        min_sem = int(internship.get("min_semester") or 4)
-        sem_bonus = min(max((student_sem - min_sem) * 2.5, 0.0), 4.0)
-
-        pref_locs = [l.lower() for l in ensure_list(student.get("preferred_locations", []))]
-        intern_loc = str(internship.get("location") or "").lower()
-        work_mode = str(internship.get("work_mode") or "").lower()
-        loc_bonus = 4.0 if any(
-            loc in intern_loc or loc in work_mode or work_mode == "remote"
-            for loc in pref_locs
-        ) else (2.0 if pref_locs else 0.0)
-
-        eligibility_score = min(80.0 + cgpa_bonus + sem_bonus + loc_bonus, 100.0)
+        student_cgpa = float(student.get("cgpa") or 0.0)
+        min_cgpa = float(internship.get("min_cgpa") or 0.0)
+        cgpa_bonus = min(max((student_cgpa - min_cgpa) * 15.0, 0.0), 15.0)
+        eligibility_score = min(85.0 + cgpa_bonus, 100.0)
     else:
         eligibility_score = 0.0
 

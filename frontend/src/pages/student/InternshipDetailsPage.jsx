@@ -135,7 +135,7 @@ export default function InternshipDetailsPage() {
               <div className="text-[11px] font-bold text-slate-700 mt-0.5">Eligibility (10%)</div>
               <div className={`text-[10px] mt-0.5 ${matchResult.is_eligible ? 'text-slate-400' : 'text-rose-600 font-semibold'}`}>
                 {matchResult.is_eligible
-                  ? `CGPA ≥ ${internship.min_cgpa} • Sem ≥ ${internship.min_semester || 5}`
+                  ? `CGPA ≥ ${internship.min_cgpa}`
                   : (matchResult.eligibility_reason || `CGPA ≥ ${internship.min_cgpa}`)}
               </div>
             </div>

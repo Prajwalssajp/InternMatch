@@ -123,61 +123,17 @@ function computeDynamicMatchFallback(profile, intern) {
     projectScore = Math.min(Math.max(18 + best * 0.55 + second * 0.15 + depthBonus, 25), 100);
   }
 
-  // Eligibility (10%)
+  // Eligibility (10%) - Strictly based on CGPA
   const cgpa = parseFloat(profile.cgpa || 0);
   const minCgpa = parseFloat(intern.min_cgpa || 0);
-  const sem = parseInt(profile.semester || 5, 10);
-  const minSem = parseInt(intern.min_semester || 4, 10);
-  const eligibleBranches = ensureList(intern.eligible_branches);
-
-  const branchAbbrMap = {
-    ise: 'information science and engineering',
-    'is&e': 'information science and engineering',
-    it: 'information technology',
-    cse: 'computer science and engineering',
-    'cs&e': 'computer science and engineering',
-    cs: 'computer science',
-    aiml: 'artificial intelligence and machine learning',
-    ece: 'electronics and communication engineering',
-    eee: 'electrical and electronics engineering',
-    mech: 'mechanical engineering'
-  };
-  const computingTokens = [
-    'information science', 'ise', 'is&e', 'information technology', 'dept of it',
-    'computer science', 'cse', 'cs&e', 'computer engineering', 'software engineering',
-    'artificial intelligence', 'ai & ml', 'aiml', 'data science', 'ai & ds', 'aids'
-  ];
-  const canonBranch = (b) => {
-    const raw = String(b || '').trim().toLowerCase();
-    return branchAbbrMap[raw] || raw;
-  };
-  const isComputing = (b) => {
-    const c = canonBranch(b);
-    return c === 'it' || c === 'cs' || c === 'ai' || computingTokens.some(t => c.includes(t));
-  };
-
-  const studentBranchRaw = String(profile.branch || '').trim();
-  const studentBranch = canonBranch(studentBranchRaw);
-  const branchOk = !eligibleBranches.length || !studentBranch || eligibleBranches.some(eb => {
-    const cEb = canonBranch(eb);
-    return cEb.includes(studentBranch) || studentBranch.includes(cEb) || cEb === 'all' || (isComputing(studentBranch) && isComputing(cEb));
-  });
-
-  const isEligible = cgpa >= minCgpa && sem >= minSem && branchOk;
+  const isEligible = cgpa >= minCgpa;
   let eligibilityScore = 0;
-  let eligibilityReason = 'All mandatory eligibility criteria met.';
+  let eligibilityReason = `CGPA eligibility met (${cgpa} >= ${minCgpa}).`;
   if (!isEligible) {
-    if (cgpa < minCgpa) eligibilityReason = `Candidate CGPA (${cgpa}) is below required minimum (${minCgpa}).`;
-    else if (!branchOk) eligibilityReason = `Branch (${studentBranchRaw}) is not listed in eligible branches.`;
-    else eligibilityReason = `Candidate semester (${sem}) is lower than minimum (${minSem}).`;
+    eligibilityReason = `Candidate CGPA (${cgpa}) is below required minimum (${minCgpa}).`;
   } else {
-    const cgpaBonus = Math.min(Math.max((cgpa - minCgpa) * 15, 0), 12);
-    const semBonus = Math.min(Math.max((sem - minSem) * 2.5, 0), 4);
-    const prefLocs = ensureList(profile.preferred_locations).map(l => l.toLowerCase());
-    const loc = String(intern.location || '').toLowerCase();
-    const mode = String(intern.work_mode || '').toLowerCase();
-    const locBonus = prefLocs.some(l => loc.includes(l) || mode.includes(l) || mode === 'remote') ? 4 : (prefLocs.length ? 2 : 0);
-    eligibilityScore = Math.min(80 + cgpaBonus + semBonus + locBonus, 100);
+    const cgpaBonus = Math.min(Math.max((cgpa - minCgpa) * 15, 0), 15);
+    eligibilityScore = Math.min(85 + cgpaBonus, 100);
   }
 
   const totalScore = Math.round(((skillScore * 0.5) + (interestScore * 0.2) + (projectScore * 0.2) + (eligibilityScore * 0.1)) * 10) / 10;
