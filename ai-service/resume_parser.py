@@ -117,11 +117,11 @@ def extract_education_details(text):
     # 3. Branch (with strict word boundaries)
     branch = "Information Science and Engineering"
     branch_map = [
-        (r'\binformation technology\b|\bdept\.?\s*of\s*it\b', "Information Technology"),
         (r'\binformation science and engineering\b|\binformation science\b|\bise\b|\bis&e\b', "Information Science and Engineering"),
         (r'\bcomputer science and engineering\b|\bcomputer science\b|\bcse\b|\bcs&e\b', "Computer Science and Engineering"),
         (r'\bartificial intelligence and machine learning\b|\bai\s*&\s*ml\b|\baiml\b', "Artificial Intelligence and Machine Learning"),
         (r'\bdata science\b|\bai\s*&\s*ds\b', "Data Science & AI"),
+        (r'\bdept\.?\s*of\s*it\b|\bdepartment of information technology\b|\bb\.?\s*(?:e|tech)[^\n]*information technology\b|\binformation technology\s*\(it\)', "Information Technology"),
         (r'\belectronics and communication\b|\bece\b', "Electronics and Communication Engineering"),
         (r'\belectrical and electronics\b|\beee\b', "Electrical and Electronics Engineering"),
         (r'\bmechanical engineering\b|\bmechanical\b', "Mechanical Engineering"),
